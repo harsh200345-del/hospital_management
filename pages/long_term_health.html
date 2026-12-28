@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Long-Term Health Management | APEX Innovation (SIH 2026)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(20, 184, 166, 0.12), transparent 36%),
+                radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.10), transparent 36%);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.80);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(45, 212, 191, 0.18);
+            box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.55);
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="../index.html" class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-teal-500 to-sky-400 flex items-center justify-center text-slate-950 font-bold">
+                    <i class="fa-solid fa-shield-heart"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-teal-400 uppercase block leading-tight">Apex Innovation &bull; Module 05</span>
+                    <span class="text-sm sm:text-base font-extrabold text-white">Long-Term Health Management</span>
+                </div>
+            </a>
+            <nav class="flex items-center space-x-4 text-xs font-semibold text-slate-300">
+                <a href="dashboard.html" class="hover:text-teal-400 transition">Dashboard</a>
+                <a href="../index.html" class="hover:text-teal-400 transition">Home</a>
+                <a href="report_analyzer.html" class="px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/30 text-sky-300 hover:bg-sky-500/30 transition">AI Report Analyzer</a>
+                <a href="patient_login.html" class="hidden sm:inline hover:text-teal-400 transition">Patient Portal</a>
+                <a href="pathology.html" class="hidden sm:inline hover:text-teal-400 transition">Diagnostics</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- Overview Hero KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-card rounded-2xl p-5 border-t-2 border-t-sky-400">
+                <div class="text-xs text-slate-400 font-semibold">Saved Lab Reports</div>
+                <div id="stat-reports" class="text-3xl font-extrabold text-white mt-1">0</div>
+                <a href="report_analyzer.html" class="text-[11px] text-sky-400 hover:underline mt-1 inline-block">Analyze new report &rarr;</a>
+            </div>
+            <div class="glass-card rounded-2xl p-5 border-t-2 border-t-amber-400">
+                <div class="text-xs text-slate-400 font-semibold">Pending Reminders</div>
+                <div id="stat-reminders" class="text-3xl font-extrabold text-amber-300 mt-1">0</div>
+                <span class="text-[11px] text-slate-400 mt-1 inline-block">Follow-ups &amp; habits</span>
+            </div>
+            <div class="glass-card rounded-2xl p-5 border-t-2 border-t-teal-400">
+                <div class="text-xs text-slate-400 font-semibold">Wellness Check-Ins</div>
+                <div id="stat-logs" class="text-3xl font-extrabold text-teal-300 mt-1">0</div>
+                <span class="text-[11px] text-slate-400 mt-1 inline-block">Physical &amp; mental</span>
+            </div>
+            <div class="glass-card rounded-2xl p-5 border-t-2 border-t-emerald-400">
+                <div class="text-xs text-slate-400 font-semibold">Doctor Prescriptions</div>
+                <div id="stat-rx" class="text-3xl font-extrabold text-emerald-300 mt-1">0</div>
+                <span class="text-[11px] text-slate-400 mt-1 inline-block">Clinician-approved</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <!-- Follow-Up Reminders -->
+            <section class="glass-card rounded-3xl p-6 space-y-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white"><i class="fa-solid fa-bell text-amber-400 mr-2"></i>Follow-Up &amp; Care Reminders</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Schedule doctor visits, repeat labs, and daily wellness habits.</p>
+                </div>
+
+                <form onsubmit="addReminder(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+                    <input type="text" id="rem-title" required placeholder="Reminder title (e.g., Repeat HbA1c)" class="sm:col-span-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-400">
+                    <select id="rem-type" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                        <option>Doctor Follow-up</option>
+                        <option>Lab Checkup</option>
+                        <option>Medication Reminder</option>
+                        <option>Wellness Habit</option>
+                        <option>Mental Well-being</option>
+                    </select>
+                    <input type="date" id="rem-date" required class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                    <select id="rem-freq" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                        <option>Once</option>
+                        <option>Daily</option>
+                        <option>Weekly</option>
+                        <option>Monthly</option>
+                        <option>Quarterly</option>
+                    </select>
+                    <input type="text" id="rem-notes" placeholder="Optional note" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                    <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-extrabold transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Add Reminder
+                    </button>
+                </form>
+
+                <div id="reminders-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+            </section>
+
+            <!-- Physical & Mental Wellness Check-in -->
+            <section class="glass-card rounded-3xl p-6 space-y-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white"><i class="fa-solid fa-heart-pulse text-teal-400 mr-2"></i>Physical &amp; Mental Wellness Check-In</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Track daily sleep, hydration, mood, energy, and optional home vitals.</p>
+                </div>
+
+                <form onsubmit="addWellnessLog(event)" class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+                    <select id="w-mood" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                        <option>Calm</option>
+                        <option>Focused</option>
+                        <option>Happy</option>
+                        <option>Tired</option>
+                        <option>Stressed</option>
+                        <option>Anxious</option>
+                    </select>
+                    <input type="number" id="w-energy" min="1" max="10" value="7" placeholder="Energy 1-10" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" title="Energy (1-10)">
+                    <input type="number" id="w-sleep" step="0.5" min="0" max="24" value="7.5" placeholder="Sleep hrs" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" title="Sleep hours">
+                    <input type="number" id="w-water" step="0.1" min="0" max="15" value="2.2" placeholder="Water (L)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" title="Water liters">
+                    <input type="text" id="w-bp" placeholder="BP (e.g. 120/80)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                    <input type="text" id="w-sugar" placeholder="Sugar (optional)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                    <input type="text" id="w-notes" placeholder="How are you feeling physically & mentally today?" class="col-span-2 sm:col-span-3 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+                    <button type="submit" class="col-span-2 sm:col-span-3 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition">
+                        <i class="fa-solid fa-check mr-1"></i> Log Daily Check-In
+                    </button>
+                </form>
+
+                <div id="wellness-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+            </section>
+        </div>
+
+        <!-- INTERACTIVE TREND CHARTS (Chart.js) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card rounded-3xl p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-white"><i class="fa-solid fa-chart-line text-sky-400 mr-2"></i>Lab Parameter Trends</h2>
+                        <p class="text-[11px] text-slate-400">Tracks values extracted across your saved lab reports.</p>
+                    </div>
+                    <select id="lab-metric-select" onchange="renderLabTrendChart()" class="rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400">
+                        <option value="">Auto-select metric</option>
+                    </select>
+                </div>
+                <div class="h-56 relative">
+                    <canvas id="labTrendChart"></canvas>
+                </div>
+                <p id="lab-chart-empty" class="hidden text-center text-xs text-slate-400 mt-2">Analyze a lab report in AI Report Analyzer to plot trends here.</p>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6">
+                <div class="mb-3">
+                    <h2 class="text-base font-extrabold text-white"><i class="fa-solid fa-wave-square text-teal-400 mr-2"></i>Daily Wellness Trends</h2>
+                    <p class="text-[11px] text-slate-400">Energy level (1–10), Sleep hours, and Water intake (L).</p>
+                </div>
+                <div class="h-56 relative">
+                    <canvas id="wellnessTrendChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Patient-Approved Report History -->
+        <section class="glass-card rounded-3xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white"><i class="fa-solid fa-folder-medical text-sky-400 mr-2"></i>Patient-Approved Report History</h2>
+                    <p class="text-xs text-slate-400 mt-0.5" id="scope-label">Showing saved reports across the demo workspace.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-toggle-scope" onclick="togglePatientScope()" class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
+                        My Reports Only
+                    </button>
+                    <a href="report_analyzer.html" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition">
+                        + Analyze New Report
+                    </a>
+                </div>
+            </div>
+            <div id="reports-timeline" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- Preventive & Mental Well-Being Support -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="glass-card rounded-2xl p-5">
+                <i class="fa-solid fa-person-walking text-emerald-400 text-xl mb-2"></i>
+                <h3 class="text-sm font-bold text-white">Preventive Lifestyle Habits</h3>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Consistent sleep, hydration, balanced nutrition, and moderate physical activity support long-term cardiovascular and metabolic health.</p>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+                <i class="fa-solid fa-brain text-purple-400 text-xl mb-2"></i>
+                <h3 class="text-sm font-bold text-white">Mental Well-Being Support</h3>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Track stress and mood patterns alongside physical health. If stress feels overwhelming, consult a qualified counselor or physician.</p>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+                <i class="fa-solid fa-user-shield text-sky-400 text-xl mb-2"></i>
+                <h3 class="text-sm font-bold text-white">Privacy &amp; Consent First</h3>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Long-term reports are stored and shared only with your consent. You may delete saved AI report analyses anytime.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+        let cachedReports = [];
+        let cachedLogs = [];
+        let labChartInstance = null;
+        let wellnessChartInstance = null;
+        let filterMyReportsOnly = false;
+
+        function togglePatientScope() {
+            filterMyReportsOnly = !filterMyReportsOnly;
+            loadOverview();
+        }
+
+        function buildLabMetricOptions(reports) {
+            const metricCounts = {};
+            reports.forEach(r => {
+                (r.extracted || []).forEach(item => {
+                    if (typeof item.numeric_value === 'number' && !Number.isNaN(item.numeric_value)) {
+                        const key = item.test_name;
+                        metricCounts[key] = (metricCounts[key] || 0) + 1;
+                    }
+                });
+            });
+            const sel = document.getElementById('lab-metric-select');
+            const prev = sel.value;
+            const keys = Object.keys(metricCounts).sort((a, b) => metricCounts[b] - metricCounts[a]);
+            if (!keys.length) {
+                sel.innerHTML = '<option value="">No numeric metrics yet</option>';
+                return '';
+            }
+            sel.innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(k)} (${metricCounts[k]})</option>`).join('');
+            if (prev && keys.includes(prev)) sel.value = prev;
+            return sel.value;
+        }
+
+        function renderLabTrendChart() {
+            const canvas = document.getElementById('labTrendChart');
+            const emptyMsg = document.getElementById('lab-chart-empty');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const metric = document.getElementById('lab-metric-select').value;
+            const points = [];
+            let unit = '';
+            [...cachedReports].reverse().forEach(r => {
+                const match = (r.extracted || []).find(i => i.test_name === metric && typeof i.numeric_value === 'number');
+                if (match) {
+                    points.push({ label: (r.created_at || '').slice(0, 10) + ' (' + (r.report_code || '').slice(-4) + ')', value: match.numeric_value });
+                    unit = match.unit || unit;
+                }
+            });
+
+            if (labChartInstance) labChartInstance.destroy();
+            if (!points.length) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+            labChartInstance = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: points.map(p => p.label),
+                    datasets: [{
+                        label: metric + (unit ? ` (${unit})` : ''),
+                        data: points.map(p => p.value),
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.16)',
+                        tension: 0.32,
+                        fill: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#38bdf8',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                    }
+                }
+            });
+        }
+
+        function renderWellnessTrendChart(logs) {
+            const canvas = document.getElementById('wellnessTrendChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const ordered = [...logs].reverse();
+            if (wellnessChartInstance) wellnessChartInstance.destroy();
+            wellnessChartInstance = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: ordered.map(l => l.log_date),
+                    datasets: [
+                        { label: 'Energy (1–10)', data: ordered.map(l => l.energy_level), borderColor: '#38bdf8', tension: 0.3, pointRadius: 4 },
+                        { label: 'Sleep (hrs)', data: ordered.map(l => l.sleep_hours), borderColor: '#2dd4bf', tension: 0.3, pointRadius: 4 },
+                        { label: 'Water (L)', data: ordered.map(l => l.water_liters), borderColor: '#fbbf24', tension: 0.3, pointRadius: 4 },
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
+                        y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                    }
+                }
+            });
+        }
+
+        async function loadOverview() {
+            const savedCred = localStorage.getItem('apex_patient_cred') || '';
+            const scopeBtn = document.getElementById('btn-toggle-scope');
+            const scopeLbl = document.getElementById('scope-label');
+            if (savedCred && savedCred !== 'guest_patient') {
+                scopeBtn.classList.remove('hidden');
+                scopeBtn.textContent = filterMyReportsOnly ? 'Show All Reports' : `My Reports (${savedCred})`;
+                scopeLbl.textContent = filterMyReportsOnly
+                    ? `Filtered to patient: ${savedCred}`
+                    : 'Showing all consent-approved reports in the workspace.';
+            }
+            const qs = (filterMyReportsOnly && savedCred) ? `?patient_credential=${encodeURIComponent(savedCred)}` : '';
+            const res = await fetch(`${API_BASE}/api/longterm/overview${qs}`);
+            const data = await res.json();
+            if (data.status !== 'success') return;
+
+            const reports = data.reports || [];
+            const reminders = data.reminders || [];
+            const logs = data.wellness_logs || [];
+            const rxs = data.prescriptions || [];
+
+            cachedReports = reports;
+            cachedLogs = logs;
+            buildLabMetricOptions(reports);
+            renderLabTrendChart();
+            renderWellnessTrendChart(logs);
+
+            document.getElementById('stat-reports').textContent = reports.length;
+            document.getElementById('stat-reminders').textContent = reminders.filter(r => r.status === 'Pending').length;
+            document.getElementById('stat-logs').textContent = logs.length;
+            document.getElementById('stat-rx').textContent = rxs.length;
+
+            const remEl = document.getElementById('reminders-list');
+            remEl.innerHTML = reminders.length ? reminders.map(r => `
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold ${r.status === 'Completed' ? 'line-through text-slate-500' : 'text-white'}">${esc(r.title)}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${esc(r.reminder_type)} &bull; Due: ${esc(r.due_date)} &bull; ${esc(r.frequency)}</div>
+                        ${r.notes ? `<div class="text-[10px] text-slate-500 mt-0.5">${esc(r.notes)}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="toggleReminder(${r.id}, '${r.status === 'Completed' ? 'Pending' : 'Completed'}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${r.status === 'Completed' ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500/20 text-emerald-300'}">${r.status === 'Completed' ? 'Undo' : 'Done'}</button>
+                        <button onclick="deleteReminder(${r.id})" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-[10px]"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('') : '<div class="text-xs text-slate-400 text-center py-4">No reminders yet.</div>';
+
+            const wEl = document.getElementById('wellness-list');
+            wEl.innerHTML = logs.length ? logs.map(l => `
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white">${esc(l.log_date)} &bull; Mood: <span class="text-teal-300">${esc(l.mood)}</span></span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 font-bold">Energy ${esc(l.energy_level)}/10</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1">
+                        Sleep: ${esc(l.sleep_hours)}h &bull; Water: ${esc(l.water_liters)}L
+                        ${l.bp_reading ? ` &bull; BP: ${esc(l.bp_reading)}` : ''}
+                        ${l.blood_sugar ? ` &bull; Sugar: ${esc(l.blood_sugar)}` : ''}
+                    </div>
+                    ${l.notes ? `<div class="text-[11px] text-slate-300 mt-1">${esc(l.notes)}</div>` : ''}
+                </div>
+            `).join('') : '<div class="text-xs text-slate-400 text-center py-4">No wellness check-ins yet.</div>';
+
+            const repEl = document.getElementById('reports-timeline');
+            repEl.innerHTML = reports.length ? reports.map(r => {
+                const s = r.summary || {};
+                return `
+                    <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-white truncate">${esc(r.original_filename)}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 font-bold shrink-0">${esc(r.report_code)}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-1">${esc(r.created_at)} &bull; ${esc(r.review_status)}</div>
+                            <div class="flex flex-wrap gap-2 mt-2 text-[10px] font-bold">
+                                <span class="text-emerald-400">${s.within_range || 0} Within</span>
+                                <span class="text-rose-400">${s.above_range || 0} Above</span>
+                                <span class="text-amber-400">${s.below_range || 0} Below</span>
+                                <span class="text-slate-300">${s.unable_to_determine || 0} Unknown</span>
+                            </div>
+                            ${r.doctor_notes ? `<div class="mt-2 p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-200"><strong>Doctor note:</strong> ${esc(r.doctor_notes)}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a href="report_analyzer.html?report_id=${r.id}" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold hover:bg-sky-500/30">Open Analysis &rarr;</a>
+                            <a href="${API_BASE}/api/analyzer/report/${r.id}/pdf" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700"><i class="fa-solid fa-file-pdf mr-1"></i>PDF</a>
+                        </div>
+                    </div>
+                `;
+            }).join('') : `<div class="md:col-span-2 text-center py-8 text-xs text-slate-400 bg-slate-900/50 rounded-2xl border border-slate-800">No saved reports yet. <a href="report_analyzer.html" class="text-sky-400 underline">Analyze your first lab report &rarr;</a></div>`;
+        }
+
+        async function addReminder(e) {
+            e.preventDefault();
+            const res = await fetch(`${API_BASE}/api/longterm/reminders`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('rem-title').value.trim(),
+                    reminder_type: document.getElementById('rem-type').value,
+                    due_date: document.getElementById('rem-date').value,
+                    frequency: document.getElementById('rem-freq').value,
+                    notes: document.getElementById('rem-notes').value.trim(),
+                }),
+            });
+            if (res.ok) {
+                e.target.reset();
+                document.getElementById('rem-date').value = new Date().toISOString().split('T')[0];
+                loadOverview();
+            }
+        }
+
+        async function toggleReminder(id, status) {
+            await fetch(`${API_BASE}/api/longterm/reminders/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status }),
+            });
+            loadOverview();
+        }
+
+        async function deleteReminder(id) {
+            await fetch(`${API_BASE}/api/longterm/reminders/${id}`, { method: 'DELETE' });
+            loadOverview();
+        }
+
+        async function addWellnessLog(e) {
+            e.preventDefault();
+            const res = await fetch(`${API_BASE}/api/longterm/wellness`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mood: document.getElementById('w-mood').value,
+                    energy_level: document.getElementById('w-energy').value,
+                    sleep_hours: document.getElementById('w-sleep').value,
+                    water_liters: document.getElementById('w-water').value,
+                    bp_reading: document.getElementById('w-bp').value.trim(),
+                    blood_sugar: document.getElementById('w-sugar').value.trim(),
+                    notes: document.getElementById('w-notes').value.trim(),
+                }),
+            });
+            if (res.ok) {
+                document.getElementById('w-notes').value = '';
+                document.getElementById('w-bp').value = '';
+                document.getElementById('w-sugar').value = '';
+                loadOverview();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('rem-date').value = new Date().toISOString().split('T')[0];
+            loadOverview();
+        });
+    </script>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+    <script src="../static/js/apex_nav.js" defer></script>
+</body>
+</html>

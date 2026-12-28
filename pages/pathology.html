@@ -3,421 +3,416 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Apex Diagnostics & Pathology Lab - Online Booking</title>
+    <title>Apex Diagnostics &amp; Pathology Lab | Module 04 (SIH 2026)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --primary-color: #0ea5e9;
-            --primary-dark: #0284c7;
-            --secondary-color: #f0f9ff;
-            --text-color: #334155;
-            --border-color: #cbd5e1;
-            --success-color: #22c55e;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
         body {
-            background-color: #f8fafc;
-            color: var(--text-color);
-            line-height: 1.6;
+            font-family: 'Inter', sans-serif;
+            background-color: #060a14;
+            color: #f1f5f9;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
+                radial-gradient(circle at 88% 18%, rgba(14, 165, 233, 0.12), transparent 36%);
         }
-
-        header {
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-            color: white;
-            padding: 2rem 1rem;
-            text-align: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.80);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(52, 211, 153, 0.18);
+            box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.65);
         }
-
-        header h1 {
-            font-size: 2.2rem;
-            margin-bottom: 0.5rem;
-        }
-
-        header p {
-            font-size: 1.1rem;
-            opacity: 0.9;
-        }
-
-        .container {
-            max-width: 800px;
-            margin: 2rem auto;
-            background: white;
-            padding: 2.5rem;
-            border-radius: 12px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
-        }
-
-        h2 {
-            color: var(--primary-dark);
-            margin-bottom: 1.5rem;
-            font-size: 1.4rem;
-            border-bottom: 2px solid var(--secondary-color);
-            padding-bottom: 0.5rem;
-        }
-
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-
-        @media (max-width: 600px) {
-            .form-row {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-            color: #475569;
-        }
-
-        input[type="text"],
-        input[type="number"],
-        input[type="tel"],
-        input[type="email"],
-        input[type="date"],
-        select,
-        textarea {
-            width: 100%;
-            padding: 0.75rem;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            font-size: 1rem;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
-        }
-
-        textarea {
-            resize: vertical;
-            height: 80px;
-        }
-
-        .tests-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.75rem;
-            margin-bottom: 1.5rem;
-        }
-
-        @media (max-width: 600px) {
-            .tests-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
         .test-card {
-            border: 1px solid var(--border-color);
-            padding: 0.75rem 1rem;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.2s ease;
         }
-
         .test-card:hover {
-            border-color: var(--primary-color);
-            background-color: var(--secondary-color);
+            border-color: rgba(52, 211, 153, 0.55);
+            background: rgba(16, 185, 129, 0.08);
         }
-
-        .test-card input {
-            cursor: pointer;
-        }
-
-        .collection-type {
-            display: flex;
-            gap: 2rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .collection-type label {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            cursor: pointer;
-            font-weight: normal;
-        }
-
-        .total-section {
-            background-color: var(--secondary-color);
-            padding: 1rem;
-            border-radius: 6px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 1.2rem;
-            font-weight: bold;
-            color: var(--primary-dark);
-            margin-bottom: 1.5rem;
-        }
-
-        button[type="submit"] {
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            width: 100%;
-            padding: 1rem;
-            font-size: 1.1rem;
-            font-weight: bold;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-
-        button[type="submit"]:hover {
-            background-color: var(--primary-dark);
-        }
-
-        .success-message {
-            display: none;
-            background-color: #dcfce7;
-            border: 1px solid var(--success-color);
-            color: #166534;
-            padding: 1.5rem;
-            border-radius: 8px;
-            text-align: center;
-            margin-top: 2rem;
-        }
-
-        .success-message h3 {
-            margin-bottom: 0.5rem;
-            font-size: 1.5rem;
-        }
-
-        footer {
-            text-align: center;
-            padding: 1.5rem;
-            color: #64748b;
-            font-size: 0.9rem;
+        .test-card:has(input:checked) {
+            border-color: #34d399;
+            background: rgba(16, 185, 129, 0.14);
         }
     </style>
 </head>
-<body>
+<body class="antialiased">
 
-    <header>
-        <h1>Apex Diagnostics & Pathology Lab</h1>
-        <p>Book your diagnostic tests online quickly and safely</p>
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="dashboard.html" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-microscope text-lg"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-emerald-400 uppercase block leading-tight">Apex Innovation &bull; Module 04</span>
+                    <span class="font-display text-base font-extrabold text-white">Diagnostics &amp; Pathology Lab</span>
+                </div>
+            </a>
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <a href="dashboard.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Dashboard</a>
+                <a href="report_analyzer.html" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/35 text-cyan-300 hover:bg-cyan-500/30 transition">AI Analyzer</a>
+            </div>
+        </div>
     </header>
 
-    <div class="container">
-        <form id="appointmentForm">
-            <h2>1. Patient Information</h2>
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="fullName">Full Name *</label>
-                    <input type="text" id="fullName" required placeholder="Enter full name">
-                </div>
-                <div class="form-group">
-                    <label for="phone">Phone Number *</label>
-                    <input type="tel" id="phone" required placeholder="10-digit mobile number">
-                </div>
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+        <!-- HERO STRIP -->
+        <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-house-medical"></i> Home Sample Collection &bull; Digital PDF Reports
+                </span>
+                <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Book Lab Tests Online</h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">Select diagnostic tests, schedule doorstep collection, receive digital PDF reports, and send them straight to the AI Report Analyzer with your consent.</p>
             </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="age">Age *</label>
-                    <input type="number" id="age" min="1" max="120" required placeholder="Age in years">
-                </div>
-                <div class="form-group">
-                    <label for="gender">Gender *</label>
-                    <select id="gender" required>
-                        <option value="">Select Gender</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
+            <div class="px-5 py-3 rounded-2xl bg-slate-950/75 border border-emerald-500/30 text-center shrink-0">
+                <div class="text-[10px] text-slate-400 uppercase font-bold">Estimated Total</div>
+                <div id="heroTotalMirror" class="font-display text-3xl font-extrabold text-emerald-400">₹0</div>
             </div>
-
-            <div class="form-group">
-                <label for="email">Email Address</label>
-                <input type="email" id="email" placeholder="example@domain.com">
-            </div>
-
-            <div class="form-group">
-                <label for="address">Address *</label>
-                <textarea id="address" required placeholder="Enter complete address for report delivery/sample collection"></textarea>
-            </div>
-
-            <h2>2. Select Pathology Tests</h2>
-            <div class="tests-grid">
-                <label class="test-card">
-                    <div>
-                        <strong>Complete Blood Count (CBC)</strong>
-                        <div style="font-size: 0.85rem; color: #64748b;">Hemoglobin, TLC, Platelets</div>
-                    </div>
-                    <div>
-                        <input type="checkbox" name="test" value="CBC" data-price="500"> ₹500
-                    </div>
-                </label>
-                <label class="test-card">
-                    <div>
-                        <strong>Lipid Profile</strong>
-                        <div style="font-size: 0.85rem; color: #64748b;">Cholesterol, Triglycerides</div>
-                    </div>
-                    <div>
-                        <input type="checkbox" name="test" value="Lipid Profile" data-price="800"> ₹800
-                    </div>
-                </label>
-                <label class="test-card">
-                    <div>
-                        <strong>Thyroid Panel (T3, T4, TSH)</strong>
-                        <div style="font-size: 0.85rem; color: #64748b;">Thyroid function analysis</div>
-                    </div>
-                    <div>
-                        <input type="checkbox" name="test" value="Thyroid Panel" data-price="700"> ₹700
-                    </div>
-                </label>
-                <label class="test-card">
-                    <div>
-                        <strong>Diabetes Panel (HbA1c, FBS)</strong>
-                        <div style="font-size: 0.85rem; color: #64748b;">Blood Sugar Monitoring</div>
-                    </div>
-                    <div>
-                        <input type="checkbox" name="test" value="Diabetes Panel" data-price="600"> ₹600
-                    </div>
-                </label>
-                <label class="test-card">
-                    <div>
-                        <strong>Liver Function Test (LFT)</strong>
-                        <div style="font-size: 0.85rem; color: #64748b;">Bilirubin, SGOT, SGPT</div>
-                    </div>
-                    <div>
-                        <input type="checkbox" name="test" value="LFT" data-price="900"> ₹900
-                    </div>
-                </label>
-                <label class="test-card">
-                    <div>
-                        <strong>Kidney Function Test (KFT)</strong>
-                        <div style="font-size: 0.85rem; color: #64748b;">Creatinine, Urea, Electrolytes</div>
-                    </div>
-                    <div>
-                        <input type="checkbox" name="test" value="KFT" data-price="850"> ₹850
-                    </div>
-                </label>
-            </div>
-
-            <h2>3. Appointment Details</h2>
-            <div class="form-group">
-                <label>Collection Type *</label>
-                <div class="collection-type">
-                    <label><input type="radio" name="collectionType" value="Home Collection" checked> Home Sample Collection (Free)</label>
-                    <label><input type="radio" name="collectionType" value="Lab Visit"> Visit Lab Center</label>
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="date">Preferred Date *</label>
-                    <input type="date" id="date" required>
-                </div>
-                <div class="form-group">
-                    <label for="time">Preferred Time Slot *</label>
-                    <select id="time" required>
-                        <option value="">Select Time Slot</option>
-                        <option value="07:00 AM - 09:00 AM">07:00 AM - 09:00 AM</option>
-                        <option value="09:00 AM - 11:00 AM">09:00 AM - 11:00 AM</option>
-                        <option value="11:00 AM - 01:00 PM">11:00 AM - 01:00 PM</option>
-                        <option value="04:00 PM - 06:00 PM">04:00 PM - 06:00 PM</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="total-section">
-                <span>Total Amount:</span>
-                <span id="totalAmount">₹0</span>
-            </div>
-
-            <button type="submit">Confirm Appointment</button>
-        </form>
-
-        <div id="successMessage" class="success-message">
-            <h3>Appointment Booked Successfully! 🎉</h3>
-            <p>Thank you, <span id="confirmName"></span>. Your appointment has been scheduled for <span id="confirmDate"></span> at <span id="confirmTime"></span>.</p>
-            <p style="margin-top: 0.5rem; font-size: 0.9rem;">A confirmation text has been sent with further instructions.</p>
-            <button onclick="resetForm()" style="margin-top: 1rem; padding: 0.5rem 1rem; background: var(--success-color); color: white; border: none; border-radius: 4px; cursor: pointer;">Book Another Appointment</button>
         </div>
-    </div>
 
-    <footer>
-        <p>&copy; 2026 Apex Diagnostics & Pathology Lab. All Rights Reserved.</p>
+        <!-- BOOKING FORM -->
+        <div class="glass-card rounded-3xl p-6 sm:p-8">
+            <form id="bookingForm" class="space-y-7">
+
+                <!-- Section 1 -->
+                <div>
+                    <h2 class="font-display text-lg font-extrabold text-white mb-4 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center">1</span>
+                        Patient Information
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="fullName" class="text-xs font-semibold text-slate-300 block mb-1">Full Name *</label>
+                            <input type="text" id="fullName" required placeholder="Enter patient's full name" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div>
+                            <label for="phone" class="text-xs font-semibold text-slate-300 block mb-1">Phone Number *</label>
+                            <input type="tel" id="phone" required placeholder="10-digit mobile number" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div>
+                            <label for="age" class="text-xs font-semibold text-slate-300 block mb-1">Age *</label>
+                            <input type="number" id="age" min="1" max="120" required placeholder="Age in years" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div>
+                            <label for="gender" class="text-xs font-semibold text-slate-300 block mb-1">Gender *</label>
+                            <select id="gender" required class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+                                <option value="">Select Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="email" class="text-xs font-semibold text-slate-300 block mb-1">Email Address</label>
+                            <input type="email" id="email" placeholder="example@domain.com" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div>
+                            <label for="address" class="text-xs font-semibold text-slate-300 block mb-1">Collection Address *</label>
+                            <textarea id="address" rows="1" required placeholder="Complete address for sample collection" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2 -->
+                <div>
+                    <h2 class="font-display text-lg font-extrabold text-white mb-4 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center">2</span>
+                        Select Pathology Tests
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <label class="test-card rounded-2xl p-4 bg-slate-900/70 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-sm font-bold text-white">Complete Blood Count (CBC)</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Hemoglobin, TLC, Platelets</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-extrabold text-emerald-400 mb-1">₹500</div>
+                                <input type="checkbox" name="test" value="CBC" data-price="500" class="w-4 h-4 accent-emerald-500">
+                            </div>
+                        </label>
+                        <label class="test-card rounded-2xl p-4 bg-slate-900/70 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-sm font-bold text-white">Lipid Profile</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Cholesterol, HDL, LDL, TG</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-extrabold text-emerald-400 mb-1">₹800</div>
+                                <input type="checkbox" name="test" value="Lipid Profile" data-price="800" class="w-4 h-4 accent-emerald-500">
+                            </div>
+                        </label>
+                        <label class="test-card rounded-2xl p-4 bg-slate-900/70 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-sm font-bold text-white">Thyroid Panel (T3, T4, TSH)</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Thyroid hormone analysis</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-extrabold text-emerald-400 mb-1">₹700</div>
+                                <input type="checkbox" name="test" value="Thyroid Panel" data-price="700" class="w-4 h-4 accent-emerald-500">
+                            </div>
+                        </label>
+                        <label class="test-card rounded-2xl p-4 bg-slate-900/70 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-sm font-bold text-white">Diabetes Panel (HbA1c, FBS)</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Blood sugar monitoring</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-extrabold text-emerald-400 mb-1">₹600</div>
+                                <input type="checkbox" name="test" value="Diabetes Panel" data-price="600" class="w-4 h-4 accent-emerald-500">
+                            </div>
+                        </label>
+                        <label class="test-card rounded-2xl p-4 bg-slate-900/70 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-sm font-bold text-white">Liver Function Test (LFT)</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Bilirubin, SGOT, SGPT</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-extrabold text-emerald-400 mb-1">₹900</div>
+                                <input type="checkbox" name="test" value="LFT" data-price="900" class="w-4 h-4 accent-emerald-500">
+                            </div>
+                        </label>
+                        <label class="test-card rounded-2xl p-4 bg-slate-900/70 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-sm font-bold text-white">Kidney Function Test (KFT)</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Creatinine, Urea, Electrolytes</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-extrabold text-emerald-400 mb-1">₹850</div>
+                                <input type="checkbox" name="test" value="KFT" data-price="850" class="w-4 h-4 accent-emerald-500">
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Section 3 -->
+                <div>
+                    <h2 class="font-display text-lg font-extrabold text-white mb-4 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center">3</span>
+                        Appointment Details
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                        <label class="test-card rounded-xl p-3.5 bg-slate-900/70 border border-slate-700 flex items-center gap-3 text-sm font-semibold text-white">
+                            <input type="radio" name="collectionType" value="Home Collection" checked class="accent-emerald-500">
+                            <span><i class="fa-solid fa-house text-emerald-400 mr-1.5"></i>Home Sample Collection (Free)</span>
+                        </label>
+                        <label class="test-card rounded-xl p-3.5 bg-slate-900/70 border border-slate-700 flex items-center gap-3 text-sm font-semibold text-white">
+                            <input type="radio" name="collectionType" value="Lab Visit" class="accent-emerald-500">
+                            <span><i class="fa-solid fa-hospital text-sky-400 mr-1.5"></i>Visit Lab Center</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="date" class="text-xs font-semibold text-slate-300 block mb-1">Preferred Date *</label>
+                            <input type="date" id="date" required class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div>
+                            <label for="time" class="text-xs font-semibold text-slate-300 block mb-1">Preferred Time Slot *</label>
+                            <select id="time" required class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+                                <option value="">Select Time Slot</option>
+                                <option value="07:00 AM - 09:00 AM">07:00 AM - 09:00 AM</option>
+                                <option value="09:00 AM - 11:00 AM">09:00 AM - 11:00 AM</option>
+                                <option value="11:00 AM - 01:00 PM">11:00 AM - 01:00 PM</option>
+                                <option value="04:00 PM - 06:00 PM">04:00 PM - 06:00 PM</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOTAL & SUBMIT -->
+                <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs text-slate-400 block">Total Payable Amount</span>
+                        <span id="totalAmount" class="font-display text-2xl font-extrabold text-emerald-400">₹0</span>
+                    </div>
+                    <button type="submit" class="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 text-slate-950 text-sm font-extrabold transition shadow-lg shadow-emerald-500/20">
+                        Confirm Appointment
+                    </button>
+                </div>
+            </form>
+
+            <!-- SUCCESS MESSAGE -->
+            <div id="successMessage" class="hidden rounded-2xl bg-emerald-500/12 border border-emerald-400/40 p-6 text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-2xl mx-auto"><i class="fa-solid fa-circle-check"></i></div>
+                <h3 class="font-display text-xl font-extrabold text-white">Appointment Booked Successfully!</h3>
+                <p class="text-sm text-emerald-100">Thank you, <strong id="confirmName"></strong>. Scheduled for <strong id="confirmDate"></strong> at <strong id="confirmTime"></strong>.</p>
+                <p class="text-xs text-slate-300">Booking ID: <strong id="confirmBookingCode" class="text-emerald-300"></strong> — generate your digital lab PDF below and optionally send it to the AI Report Analyzer.</p>
+                <button onclick="resetForm()" class="mt-3 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Book Another Appointment</button>
+            </div>
+        </div>
+
+        <!-- DIGITAL LAB REPORTS & AI INTEGRATION -->
+        <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-display text-lg font-extrabold text-white"><i class="fa-solid fa-file-pdf text-cyan-400 mr-2"></i>Digital Lab Reports &amp; AI Analysis (With Consent)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Generate a digital PDF report for any scheduled booking and send it straight to the AI Medical Report Analyzer.</p>
+                </div>
+                <button onclick="loadBookings()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
+            </div>
+
+            <label class="flex items-start gap-2.5 p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-100 cursor-pointer">
+                <input type="checkbox" id="analyzerConsentCheckbox" checked class="mt-0.5 w-4 h-4 accent-cyan-400">
+                <span><strong>Patient Consent:</strong> I consent to sending my digital lab report PDF to the AI Medical Report Analyzer for educational reference-range explanation. (Not a medical diagnosis.)</span>
+            </label>
+
+            <div id="bookingsList" class="space-y-3">
+                <p class="text-xs text-slate-400">Loading bookings...</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
+        &copy; 2026 Apex Diagnostics &amp; Pathology Lab &bull;
+        <a href="dashboard.html" class="text-sky-400 hover:underline">Dashboard</a> &bull;
+        <a href="report_analyzer.html" class="text-cyan-400 hover:underline">AI Report Analyzer</a> &bull;
+        <a href="organ.html" class="text-rose-400 hover:underline">Life-Link Direct</a>
     </footer>
 
     <script>
-        // Set minimum date to today
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
         const dateInput = document.getElementById('date');
-        const today = new Date().toISOString().split('T')[0];
-        dateInput.min = today;
+        dateInput.min = new Date().toISOString().split('T')[0];
 
-        // Calculate total amount dynamically
-        const checkboxes = document.querySelectorAll('input[name="test"]');
+        const testCheckboxes = document.querySelectorAll('input[name="test"]');
         const totalAmountSpan = document.getElementById('totalAmount');
-
-        checkboxes.forEach(cb => {
-            cb.addEventListener('change', updateTotalPrice);
-        });
+        const heroTotalMirror = document.getElementById('heroTotalMirror');
+        const form = document.getElementById('bookingForm');
+        const successMessage = document.getElementById('successMessage');
 
         function updateTotalPrice() {
             let total = 0;
-            checkboxes.forEach(cb => {
-                if (cb.checked) {
-                    total += parseInt(cb.getAttribute('data-price'));
-                }
+            testCheckboxes.forEach(cb => {
+                if (cb.checked) total += parseInt(cb.getAttribute('data-price'), 10);
             });
             totalAmountSpan.textContent = `₹${total}`;
+            heroTotalMirror.textContent = `₹${total}`;
         }
+        testCheckboxes.forEach(cb => cb.addEventListener('change', updateTotalPrice));
 
-        // Handle Form Submission
-        const form = document.getElementById('appointmentForm');
-        const successMessage = document.getElementById('successMessage');
-
-        form.addEventListener('submit', function(e) {
+        form.addEventListener('submit', async function (e) {
             e.preventDefault();
-
-            // Validate that at least one test is checked
             const checkedTests = document.querySelectorAll('input[name="test"]:checked');
-            if (checkedTests.length === 0) {
+            if (!checkedTests.length) {
                 alert('Please select at least one pathology test.');
                 return;
             }
+            const tests = Array.from(checkedTests).map(cb => cb.value);
+            const fullName = document.getElementById('fullName').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const age = parseInt(document.getElementById('age').value, 10);
+            const gender = document.getElementById('gender').value;
+            const email = document.getElementById('email').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const collectionType = document.querySelector('input[name="collectionType"]:checked')?.value || 'Home Collection';
+            const date = document.getElementById('date').value;
+            const time = document.getElementById('time').value;
+            const total = parseInt(totalAmountSpan.textContent.replace('₹', ''), 10) || 0;
 
-            // Populate success details
-            document.getElementById('confirmName').textContent = document.getElementById('fullName').value;
-            document.getElementById('confirmDate').textContent = document.getElementById('date').value;
-            document.getElementById('confirmTime').textContent = document.getElementById('time').value;
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Confirming Booking...';
 
-            // Hide form and show success message
-            form.style.display = 'none';
-            successMessage.style.display = 'block';
+            let bookingCode = 'PATH-LOCAL';
+            try {
+                const res = await fetch(`${API_BASE}/api/pathology/book`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        full_name: fullName, phone, age, gender, email, address, tests,
+                        collection_type: collectionType, booking_date: date, booking_time: time, total_amount: total
+                    })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    bookingCode = data.booking_code || bookingCode;
+                }
+            } catch {
+                console.warn('Backend booking offline');
+            }
+
+            document.getElementById('confirmName').textContent = fullName;
+            document.getElementById('confirmDate').textContent = date;
+            document.getElementById('confirmTime').textContent = time;
+            document.getElementById('confirmBookingCode').textContent = bookingCode;
+
+            form.classList.add('hidden');
+            successMessage.classList.remove('hidden');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Confirm Appointment';
+            loadBookings();
         });
 
         function resetForm() {
             form.reset();
             updateTotalPrice();
-            successMessage.style.display = 'none';
-            form.style.display = 'block';
+            successMessage.classList.add('hidden');
+            form.classList.remove('hidden');
         }
+
+        async function loadBookings() {
+            const listEl = document.getElementById('bookingsList');
+            try {
+                const res = await fetch(`${API_BASE}/api/pathology/bookings`);
+                const data = await res.json();
+                const bookings = data.bookings || [];
+                if (!bookings.length) {
+                    listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400 rounded-2xl bg-slate-900/50 border border-slate-800">No bookings yet. Book a test above to receive a digital lab PDF report.</div>';
+                    return;
+                }
+                const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+                listEl.innerHTML = bookings.map(b => {
+                    const testNames = (b.tests || []).map(t => typeof t === 'string' ? t : (t.name || '')).join(', ');
+                    return `
+                        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-wrap justify-between items-center gap-3">
+                            <div>
+                                <div class="text-sm font-bold text-white">${esc(b.full_name)} <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold ml-1.5">${esc(b.booking_code)}</span></div>
+                                <div class="text-xs text-slate-400 mt-1">${esc(testNames)} &bull; ${esc(b.booking_date)} (${esc(b.booking_time)}) &bull; <strong class="text-slate-200">${esc(b.status)}</strong></div>
+                            </div>
+                            <div class="flex gap-2 flex-wrap">
+                                <button type="button" onclick="generateAndAnalyze('${esc(b.booking_code)}', false)" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"><i class="fa-solid fa-file-pdf text-rose-400 mr-1"></i>Digital PDF</button>
+                                <button type="button" onclick="generateAndAnalyze('${esc(b.booking_code)}', true)" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-extrabold transition">Receive &amp; Analyze with AI &rarr;</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch {
+                listEl.innerHTML = '<div class="text-xs text-rose-400 p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">Could not load bookings (ensure Flask server is running via start.bat).</div>';
+            }
+        }
+
+        async function generateAndAnalyze(bookingCode, sendToAnalyzer) {
+            const consent = document.getElementById('analyzerConsentCheckbox')?.checked;
+            if (sendToAnalyzer && !consent) {
+                alert('Please check the patient consent box before sending the digital report to the AI Analyzer.');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/api/pathology/booking/${encodeURIComponent(bookingCode)}/generate-report`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ send_to_analyzer: sendToAnalyzer, consent_given: consent }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Failed to generate report.');
+                if (sendToAnalyzer && data.report?.id) {
+                    window.location.href = `report_analyzer.html?report_id=${data.report.id}`;
+                } else {
+                    window.open(`${API_BASE}${data.file_url}`, '_blank');
+                    loadBookings();
+                }
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadBookings);
     </script>
-     <a href="organ.html" target="_top"> organ and blood donation portal</a>  </body></div>
+    <script src="../static/js/apex_nav.js" defer></script>
+    <script src="../static/js/ai_chatbox.js" defer></script>
 </body>
 </html>

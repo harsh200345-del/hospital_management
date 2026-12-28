@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UP 100+ Hospital Network Map | APEX Innovation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet.js + MarkerCluster (OpenStreetMap — zero API key required) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #060a14; color: #f1f5f9; }
+        h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        #up-map { height: calc(100vh - 210px); min-height: 460px; border-radius: 18px; z-index: 1; }
+        .leaflet-popup-content-wrapper { background: #0f172a; color: #f1f5f9; border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; }
+        .leaflet-popup-tip { background: #0f172a; }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="dashboard.html" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-sky-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-map-location-dot text-lg"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-emerald-400 uppercase block leading-tight">Uttar Pradesh Network</span>
+                    <span class="font-display text-base font-extrabold text-white">100+ Hospitals Interactive Map</span>
+                </div>
+            </a>
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <button onclick="openAddModal()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition">
+                    <i class="fa-solid fa-plus mr-1"></i> Add Hospital
+                </button>
+                <a href="doctor_finder.html" class="hidden sm:inline px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300">Find Doctor</a>
+                <a href="ambulance.html" class="hidden sm:inline px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-300">Ambulance</a>
+                <a href="dashboard.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">Dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-4 space-y-4 flex-1">
+        <!-- FILTER BAR -->
+        <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center gap-3">
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fa-solid fa-search text-slate-400 absolute left-3 top-3 text-xs"></i>
+                <input type="text" id="map-search" oninput="applyFilters()" placeholder="Search hospital name, city, or specialty..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400">
+            </div>
+            <select id="map-city" onchange="applyFilters(true)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                <option value="all">All 20 UP Cities</option>
+            </select>
+            <select id="map-type" onchange="applyFilters()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                <option value="all">All Hospital Types</option>
+                <option value="Medical College">Medical College</option>
+                <option value="Government">Government</option>
+                <option value="Trauma Center">Trauma Center</option>
+                <option value="Private">Private</option>
+            </select>
+            <div class="flex items-center gap-2 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300">● Medical College</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">● Govt</span>
+                <span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300">● Trauma</span>
+                <span class="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300">● Private</span>
+            </div>
+            <div class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-extrabold text-emerald-400">
+                <span id="map-count">0</span> Hospitals Shown
+            </div>
+        </div>
+
+        <!-- MAP + SIDEBAR LIST -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 glass-card rounded-2xl p-3 flex flex-col max-h-[calc(100vh-210px)] min-h-[420px]">
+                <div class="px-2 pb-2 border-b border-slate-800 flex items-center justify-between text-xs">
+                    <span class="font-bold text-white">UP Hospital Directory</span>
+                    <button onclick="resetMapView()" class="text-sky-400 hover:underline font-semibold">Reset UP View</button>
+                </div>
+                <div id="hospital-list" class="overflow-y-auto flex-1 space-y-2 pt-2 pr-1"></div>
+            </div>
+            <div class="lg:col-span-8 glass-card rounded-2xl p-2 relative">
+                <div id="up-map"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ADD HOSPITAL MODAL (Scales past 120+) -->
+    <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-emerald-400/35 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-extrabold text-lg text-white">Onboard New UP Hospital</h3>
+                <button onclick="closeAddModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitNewHospital(event)" class="space-y-3 text-xs">
+                <input type="text" id="nh-name" required placeholder="Hospital Name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="nh-city" required placeholder="City (e.g., Lucknow)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    <select id="nh-type" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                        <option>Private</option>
+                        <option>Government</option>
+                        <option>Medical College</option>
+                        <option>Trauma Center</option>
+                    </select>
+                </div>
+                <input type="text" id="nh-addr" required placeholder="Full Street Address" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" step="0.0001" id="nh-lat" value="26.8500" placeholder="Latitude" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    <input type="number" step="0.0001" id="nh-lng" value="80.9500" placeholder="Longitude" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                </div>
+                <input type="text" id="nh-specs" value="General Medicine, Cardiology, Emergency & Trauma" placeholder="Specialties (comma-separated)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="nh-beds" value="120" placeholder="Available Beds" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    <input type="text" id="nh-phone" value="+91 1800-APEX-2026" placeholder="Phone" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Add to UP Network</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+        const TYPE_COLORS = {
+            'Medical College': '#a855f7',
+            'Government': '#10b981',
+            'Trauma Center': '#f43f5e',
+            'Private': '#38bdf8',
+        };
+
+        let map = null;
+        let clusterGroup = null;
+        let allHospitals = [];
+        let markerById = {};
+
+        function initMap() {
+            map = L.map('up-map').setView([26.8467, 80.9462], 7);
+            // CartoDB Dark Matter tiles match ASTHA's dark theme and work cleanly on both localhost and file://
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO &bull; APEX UP Network',
+                subdomains: 'abcd',
+                maxZoom: 19,
+            }).addTo(map);
+            clusterGroup = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 42 });
+            map.addLayer(clusterGroup);
+        }
+
+        function resetMapView() {
+            if (map) map.setView([26.8467, 80.9462], 7);
+        }
+
+        function createPin(type) {
+            const col = TYPE_COLORS[type] || '#38bdf8';
+            return L.divIcon({
+                className: 'custom-hosp-pin',
+                html: `<div style="width:16px;height:16px;border-radius:50%;background:${col};border:2.5px solid #ffffff;box-shadow:0 0 10px ${col};"></div>`,
+                iconSize: [16, 16],
+                iconAnchor: [8, 8],
+            });
+        }
+
+        async function loadHospitals() {
+            const res = await fetch(`${API_BASE}/api/hospitals?limit=1000`);
+            const data = await res.json();
+            allHospitals = data.hospitals || [];
+
+            // Populate city dropdown
+            const cities = [...new Set(allHospitals.map(h => h.city))].sort();
+            const sel = document.getElementById('map-city');
+            sel.innerHTML = '<option value="all">All ' + cities.length + ' UP Cities</option>' +
+                cities.map(c => `<option value="${esc(c)}">${esc(c)} (${allHospitals.filter(h => h.city === c).length})</option>`).join('');
+
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('city') && cities.includes(params.get('city'))) {
+                sel.value = params.get('city');
+            }
+            applyFilters(Boolean(params.get('city')));
+
+            if (params.get('hospital_id')) {
+                const hid = Number(params.get('hospital_id'));
+                setTimeout(() => focusHospital(hid), 350);
+            }
+        }
+
+        function applyFilters(zoomToSelection = false) {
+            const q = document.getElementById('map-search').value.trim().toLowerCase();
+            const city = document.getElementById('map-city').value;
+            const htype = document.getElementById('map-type').value;
+
+            const filtered = allHospitals.filter(h => {
+                if (city !== 'all' && h.city !== city) return false;
+                if (htype !== 'all' && h.hospital_type !== htype) return false;
+                if (q) {
+                    const hay = `${h.name} ${h.city} ${h.address} ${(h.specialties || []).join(' ')}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('map-count').textContent = filtered.length;
+            clusterGroup.clearLayers();
+            markerById = {};
+
+            const bounds = [];
+            filtered.forEach(h => {
+                const m = L.marker([h.latitude, h.longitude], { icon: createPin(h.hospital_type) });
+                const specs = (h.specialties || []).slice(0, 5).join(', ');
+                const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${h.latitude},${h.longitude}`;
+                m.bindPopup(`
+                    <div style="min-width:230px;font-family:Inter,sans-serif;">
+                        <div style="font-size:10px;font-weight:800;color:${TYPE_COLORS[h.hospital_type] || '#38bdf8'};text-transform:uppercase;">${esc(h.hospital_type)} • ${esc(h.city)}, UP</div>
+                        <div style="font-size:13.5px;font-weight:800;color:#fff;margin-top:2px;">${esc(h.name)}</div>
+                        <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${esc(h.address)}</div>
+                        <div style="font-size:11px;color:#94a3b8;margin-top:5px;">🛏 <b style="color:#34d399">${h.available_beds}</b>/${h.total_beds} beds • ICU: <b>${h.icu_beds}</b> • ⭐ ${h.rating}</div>
+                        <div style="font-size:10.5px;color:#94a3b8;margin-top:3px;"><b>Depts:</b> ${esc(specs)}</div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;">
+                            <a href="doctor_finder.html?city=${encodeURIComponent(h.city)}&hospital_id=${h.id}" style="background:#0ea5e9;color:#060a14;padding:4px 8px;border-radius:7px;font-size:10.5px;font-weight:800;text-decoration:none;">Find Doctors</a>
+                            <a href="ambulance.html?city=${encodeURIComponent(h.city)}" style="background:#e11d48;color:#fff;padding:4px 8px;border-radius:7px;font-size:10.5px;font-weight:800;text-decoration:none;">Ambulance</a>
+                            <a href="${gmaps}" target="_blank" style="background:#1e293b;color:#cbd5e1;padding:4px 8px;border-radius:7px;font-size:10.5px;font-weight:700;text-decoration:none;">Directions ↗</a>
+                        </div>
+                    </div>
+                `);
+                clusterGroup.addLayer(m);
+                markerById[h.id] = m;
+                bounds.push([h.latitude, h.longitude]);
+            });
+
+            if (zoomToSelection && bounds.length && map) {
+                map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
+            }
+
+            const listEl = document.getElementById('hospital-list');
+            listEl.innerHTML = filtered.slice(0, 150).map(h => `
+                <button type="button" onclick="focusHospital(${h.id})" class="w-full text-left p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-emerald-400/40 transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-bold text-white leading-snug">${esc(h.name)}</span>
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style="background:${TYPE_COLORS[h.hospital_type] || '#38bdf8'}"></span>
+                    </div>
+                    <div class="text-[10.5px] text-slate-400 mt-0.5">${esc(h.city)} &bull; ${esc(h.hospital_type)} &bull; <span class="text-emerald-300 font-semibold">${h.available_beds} beds</span></div>
+                </button>
+            `).join('') || '<div class="text-xs text-slate-500 text-center py-6">No hospitals match your filter.</div>';
+        }
+
+        function focusHospital(id) {
+            const m = markerById[id];
+            if (!m) return;
+            clusterGroup.zoomToShowLayer(m, () => {
+                map.setView(m.getLatLng(), 14);
+                m.openPopup();
+            });
+        }
+
+        function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
+        function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+
+        async function submitNewHospital(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            const cityCenters = {
+                lucknow: [26.8467, 80.9462], kanpur: [26.4499, 80.3319], varanasi: [25.3176, 82.9739],
+                prayagraj: [25.4358, 81.8463], allahabad: [25.4358, 81.8463], agra: [27.1767, 78.0081],
+                noida: [28.5355, 77.3910], ghaziabad: [28.6692, 77.4538], meerut: [28.9845, 77.7064],
+                gorakhpur: [26.7606, 83.3732], bareilly: [28.3670, 79.4304], aligarh: [27.8974, 78.0880],
+                jhansi: [25.4484, 78.5685], moradabad: [28.8386, 78.7733], mathura: [27.4924, 77.6737],
+                ayodhya: [26.7922, 82.1998], saharanpur: [29.9680, 77.5552], firozabad: [27.1591, 78.3957],
+                muzaffarnagar: [29.4727, 77.7085], rampur: [28.8033, 79.0250], shahjahanpur: [27.8837, 79.9122],
+            };
+            const rawCity = document.getElementById('nh-city').value.trim();
+            const niceCity = rawCity ? rawCity.charAt(0).toUpperCase() + rawCity.slice(1) : 'Lucknow';
+            let lat = parseFloat(document.getElementById('nh-lat').value);
+            let lng = parseFloat(document.getElementById('nh-lng').value);
+            // If user left default Lucknow coordinates while typing another UP city, auto-center on that city!
+            const cc = cityCenters[rawCity.toLowerCase()];
+            if (cc && Math.abs(lat - 26.85) < 0.001 && Math.abs(lng - 80.95) < 0.001) {
+                lat = cc[0];
+                lng = cc[1];
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/api/hospitals`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: document.getElementById('nh-name').value.trim(),
+                        city: niceCity,
+                        hospital_type: document.getElementById('nh-type').value,
+                        address: document.getElementById('nh-addr').value.trim(),
+                        latitude: lat,
+                        longitude: lng,
+                        specialties: document.getElementById('nh-specs').value,
+                        available_beds: parseInt(document.getElementById('nh-beds').value, 10) || 20,
+                        phone: document.getElementById('nh-phone').value.trim(),
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') {
+                    throw new Error(data.message || 'Could not add hospital.');
+                }
+                closeAddModal();
+                e.target.reset();
+                await loadHospitals();
+                if (data.hospital?.id) {
+                    setTimeout(() => focusHospital(data.hospital.id), 350);
+                }
+                showMapToast(`Added "${data.hospital.name}" (${niceCity}) to the UP network!`);
+            } catch (err) {
+                const msg = err.message === 'Failed to fetch'
+                    ? 'Backend server is not running! Double-click start.bat inside ASTHA and try again.'
+                    : err.message;
+                showMapToast(msg, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+
+        function showMapToast(msg, isErr = false) {
+            let t = document.getElementById('map-toast');
+            if (!t) {
+                t = document.createElement('div');
+                t.id = 'map-toast';
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[9999] px-5 py-3 rounded-2xl text-xs font-bold shadow-2xl border max-w-lg text-center ' +
+                (isErr ? 'bg-rose-950 border-rose-400/60 text-rose-100' : 'bg-emerald-950 border-emerald-400/60 text-emerald-100');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => t.classList.add('hidden'), 5000);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            loadHospitals();
+        });
+    </script>
+    <script src="../static/js/apex_nav.js" defer></script>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+</body>
+</html>

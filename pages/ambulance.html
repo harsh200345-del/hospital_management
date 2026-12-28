@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambulance &amp; Private Emergency Vehicles | APEX (UP Network)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060a14;
+            color: #f1f5f9;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(244, 63, 94, 0.14), transparent 38%),
+                radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.12), transparent 36%);
+        }
+        h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.80);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 22px 48px -20px rgba(0, 0, 0, 0.65);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- EMERGENCY HELPLINE STRIP -->
+    <div class="bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-bold py-2 px-4 flex flex-wrap items-center justify-center gap-4">
+        <span><i class="fa-solid fa-phone-volume mr-1.5 animate-pulse"></i>UP Govt Ambulance: <strong>108</strong> (Emergency) &bull; <strong>102</strong> (Maternity)</span>
+        <span>&bull; Police / Integrated: <strong>112</strong></span>
+    </div>
+
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="dashboard.html" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-amber-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-rose-500/25">
+                    <i class="fa-solid fa-truck-medical text-lg"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-rose-400 uppercase block leading-tight">Emergency Transport &amp; Fallback</span>
+                    <span class="font-display text-base font-extrabold text-white">Ambulance &amp; Private Vehicles</span>
+                </div>
+            </a>
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <a href="hospital_map.html" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25">UP Map</a>
+                <a href="doctor_finder.html" class="hidden sm:inline px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-300 hover:bg-sky-500/25">Find Doctor</a>
+                <a href="dashboard.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+        <!-- HERO + CONTROLS -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Ambulance Availability Across Uttar Pradesh</h1>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Check live Govt 108 &amp; hospital ambulances. If <strong>no ambulance is available</strong> in your city, verified <strong>Private Emergency Vehicles</strong> appear automatically as backup transport.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="simulateBusy(true)" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition" title="Test the automatic Private Vehicle Fallback">
+                        <i class="fa-solid fa-flask mr-1"></i> Simulate All Busy
+                    </button>
+                    <button onclick="simulateBusy(false)" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Restore Available
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <select id="city-filter" onchange="loadAll()" class="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-400">
+                    <option value="all">All 20 UP Cities</option>
+                </select>
+                <select id="type-filter" onchange="loadAll()" class="px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-400">
+                    <option value="all">All Ambulance Types</option>
+                    <option value="BLS">BLS (Basic Life Support)</option>
+                    <option value="ALS / ICU">ALS / ICU</option>
+                    <option value="Cardiac">Cardiac Care</option>
+                    <option value="Neonatal">Neonatal</option>
+                </select>
+                <label class="flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
+                    <input type="checkbox" id="oxygen-only" onchange="loadPrivateVehicles()" class="w-4 h-4 accent-amber-400">
+                    Private: Oxygen Only
+                </label>
+            </div>
+
+            <!-- KPI STRIP -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-emerald-500/30">
+                    <div id="kpi-amb-avail" class="font-display text-2xl font-extrabold text-emerald-400">0</div>
+                    <div class="text-[11px] text-slate-400 font-semibold">Ambulances Available</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-rose-500/30">
+                    <div id="kpi-amb-busy" class="font-display text-2xl font-extrabold text-rose-400">0</div>
+                    <div class="text-[11px] text-slate-400 font-semibold">Busy / En Route</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-amber-500/30">
+                    <div id="kpi-pvt-avail" class="font-display text-2xl font-extrabold text-amber-300">0</div>
+                    <div class="text-[11px] text-slate-400 font-semibold">Private Vehicles Ready</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-sky-500/30">
+                    <div id="kpi-dispatches" class="font-display text-2xl font-extrabold text-sky-400">0</div>
+                    <div class="text-[11px] text-slate-400 font-semibold">Total Dispatches</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AUTOMATIC FALLBACK ALERT BANNER -->
+        <div id="fallback-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/20 to-rose-500/20 border border-amber-400/50 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-300 text-2xl mt-0.5"></i>
+                <div>
+                    <h2 class="font-display font-extrabold text-base text-amber-200">No Ambulance Currently Available for This Filter!</h2>
+                    <p class="text-xs text-amber-50 mt-0.5">We automatically switched to show <strong id="fb-count">0</strong> verified <strong>Private Emergency Transport Vehicles</strong> ready for immediate patient transfer. (Tip: Try <em>Ayodhya</em> or <em>Rampur</em> to see this fallback!)</p>
+                </div>
+            </div>
+            <button onclick="switchTab('private')" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold whitespace-nowrap">
+                View Private Vehicles &rarr;
+            </button>
+        </div>
+
+        <!-- TABS -->
+        <div class="flex flex-wrap gap-2">
+            <button id="tab-btn-amb" onclick="switchTab('amb')" class="px-5 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold transition">
+                <i class="fa-solid fa-truck-medical mr-1.5"></i> Ambulances
+            </button>
+            <button id="tab-btn-private" onclick="switchTab('private')" class="px-5 py-2.5 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-extrabold transition">
+                <i class="fa-solid fa-van-shuttle mr-1.5"></i> Private Emergency Vehicles (Fallback)
+            </button>
+            <button id="tab-btn-history" onclick="switchTab('history')" class="px-5 py-2.5 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-extrabold transition">
+                <i class="fa-solid fa-clock-rotate-left mr-1.5"></i> Dispatch Tracker
+            </button>
+        </div>
+
+        <!-- TAB: AMBULANCES -->
+        <section id="tab-amb" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
+
+        <!-- TAB: PRIVATE VEHICLES -->
+        <section id="tab-private" class="hidden space-y-4">
+            <div class="rounded-2xl bg-amber-500/10 border border-amber-400/30 px-4 py-3 text-xs text-amber-100">
+                <i class="fa-solid fa-shield-halved text-amber-300 mr-1.5"></i>
+                <strong>Backup Private Transport:</strong> These verified local drivers provide urgent patient transport (many equipped with portable oxygen &amp; stretcher) when hospital/108 ambulances are occupied. Always confirm critical ICU needs with the hospital or call <strong>108 / 112</strong>.
+            </div>
+            <div id="private-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- TAB: DISPATCH HISTORY -->
+        <section id="tab-history" class="hidden glass-card rounded-3xl p-6 space-y-3">
+            <h2 class="font-display text-lg font-extrabold text-white">Live Dispatch &amp; Transport Requests</h2>
+            <div id="dispatch-list" class="space-y-2.5"></div>
+        </section>
+    </main>
+
+    <!-- DISPATCH MODAL -->
+    <div id="dispatch-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-rose-400/30 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h3 id="dm-title" class="font-display font-extrabold text-lg text-white">Request Dispatch</h3>
+                    <p id="dm-sub" class="text-xs text-amber-300 mt-0.5"></p>
+                </div>
+                <button onclick="closeDispatchModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitDispatch(event)" class="space-y-3">
+                <input type="text" id="dm-name" required placeholder="Patient / Caller Name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white">
+                <input type="tel" id="dm-phone" required placeholder="Caller Mobile Number" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white">
+                <input type="text" id="dm-pickup" required placeholder="Pickup Address / Landmark" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white">
+                <input type="text" id="dm-dest" placeholder="Destination Hospital (optional)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white">
+                <textarea id="dm-note" rows="2" placeholder="Emergency note (e.g., breathing difficulty, stretcher needed)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeDispatchModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-200">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold">Confirm Dispatch</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-emerald-950 border border-emerald-400/50 text-emerald-100 text-xs font-bold shadow-2xl max-w-lg text-center"></div>
+
+    <script>
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+        let pendingDispatch = null;
+
+        function showToast(msg, isErr = false) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs font-bold shadow-2xl max-w-lg text-center border ' +
+                (isErr ? 'bg-rose-950 border-rose-400/50 text-rose-100' : 'bg-emerald-950 border-emerald-400/50 text-emerald-100');
+            setTimeout(() => t.classList.add('hidden'), 5000);
+        }
+
+        function switchTab(tab) {
+            document.getElementById('tab-amb').classList.toggle('hidden', tab !== 'amb');
+            document.getElementById('tab-private').classList.toggle('hidden', tab !== 'private');
+            document.getElementById('tab-history').classList.toggle('hidden', tab !== 'history');
+
+            const btns = { amb: 'tab-btn-amb', private: 'tab-btn-private', history: 'tab-btn-history' };
+            Object.entries(btns).forEach(([k, id]) => {
+                const active = k === tab;
+                const color = k === 'amb' ? 'bg-rose-500 text-white' : k === 'private' ? 'bg-amber-400 text-slate-950' : 'bg-sky-500 text-slate-950';
+                document.getElementById(id).className = `px-5 py-2.5 rounded-xl text-xs font-extrabold transition ${active ? color : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}`;
+            });
+            if (tab === 'history') loadDispatches();
+        }
+
+        async function loadCities() {
+            try {
+                const res = await fetch(`${API_BASE}/api/hospitals/cities`);
+                const data = await res.json();
+                const sel = document.getElementById('city-filter');
+                (data.cities || []).forEach(c => {
+                    const o = document.createElement('option');
+                    o.value = c.city;
+                    o.textContent = `${c.city} — ${c.available_ambulances} Amb / ${c.available_private_vehicles} Pvt`;
+                    sel.appendChild(o);
+                });
+            } catch {}
+        }
+
+        async function loadAmbulances() {
+            const city = document.getElementById('city-filter').value;
+            const atype = document.getElementById('type-filter').value;
+            const params = new URLSearchParams();
+            if (city !== 'all') params.set('city', city);
+            if (atype !== 'all') params.set('type', atype);
+
+            const grid = document.getElementById('tab-amb');
+            try {
+                const res = await fetch(`${API_BASE}/api/ambulances?${params.toString()}`);
+                const data = await res.json();
+                const ambs = data.ambulances || [];
+                const avail = data.available_count || 0;
+                document.getElementById('kpi-amb-avail').textContent = avail;
+                document.getElementById('kpi-amb-busy').textContent = ambs.length - avail;
+
+                const fb = document.getElementById('fallback-banner');
+                if (data.fallback_triggered) {
+                    fb.classList.remove('hidden');
+                    document.getElementById('fb-count').textContent = (data.fallback_vehicles || []).length;
+                    switchTab('private');
+                } else {
+                    fb.classList.add('hidden');
+                }
+
+                grid.innerHTML = ambs.length ? ambs.map(a => {
+                    const isAvail = a.status === 'Available';
+                    const badge = isAvail
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : a.status === 'En Route'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+                        : 'bg-rose-500/20 text-rose-300 border-rose-400/40';
+                    return `
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-3 border-t-2 ${isAvail ? 'border-t-emerald-400' : 'border-t-rose-500'}">
+                            <div class="space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="text-xs font-extrabold text-white">${esc(a.ambulance_type)} Ambulance</span>
+                                        <div class="text-[11px] font-mono text-sky-300">${esc(a.vehicle_no)} &bull; ${esc(a.ambulance_code)}</div>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge}">${esc(a.status)}</span>
+                                </div>
+                                <div class="text-xs text-slate-300"><i class="fa-solid fa-hospital text-emerald-400 mr-1.5"></i>${esc(a.hospital_name)}</div>
+                                <div class="text-[11px] text-slate-400"><i class="fa-solid fa-location-dot text-rose-400 mr-1.5"></i>${esc(a.city)}, UP &bull; ETA: <strong class="text-white">${esc(a.eta_minutes)} mins</strong></div>
+                                <div class="flex items-center justify-between text-[11px] text-slate-300 pt-1">
+                                    <span><i class="fa-solid fa-user text-sky-400 mr-1"></i>${esc(a.driver_name)}</span>
+                                    <span class="font-bold ${a.is_govt_108 ? 'text-emerald-300' : 'text-amber-300'}">${esc(a.cost_label)}</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 pt-2 border-t border-slate-800">
+                                <button ${isAvail ? '' : 'disabled'} onclick='openDispatch("ambulance", "${esc(a.ambulance_code)}", "${esc(a.ambulance_type)} Ambulance (${esc(a.vehicle_no)})", "${esc(a.city)}", "${esc(a.hospital_name)}")' class="flex-1 py-2 rounded-xl text-xs font-extrabold transition ${isAvail ? 'bg-rose-500 hover:bg-rose-400 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                                    ${isAvail ? 'Dispatch Ambulance' : 'Currently ' + esc(a.status)}
+                                </button>
+                                <a href="tel:${esc(a.driver_phone)}" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold"><i class="fa-solid fa-phone"></i></a>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-xs text-slate-400">No ambulance records match this filter — check the <strong>Private Emergency Vehicles</strong> tab!</div>`;
+            } catch {
+                grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-3">
+                    <div class="text-sm font-bold text-rose-400">Backend offline at 127.0.0.1:5000</div>
+                    <div class="text-xs text-slate-300">Double-click <strong>Start_ASTHA.bat</strong> on your Desktop (or <strong>start.bat</strong> inside ASTHA), then click Retry.</div>
+                    <button onclick="loadCities().then(loadAll)" class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold">Retry Connection</button>
+                </div>`;
+            }
+        }
+
+        async function loadPrivateVehicles() {
+            const city = document.getElementById('city-filter').value;
+            const o2 = document.getElementById('oxygen-only').checked;
+            const params = new URLSearchParams();
+            if (city !== 'all') params.set('city', city);
+            if (o2) params.set('oxygen_only', 'true');
+            const grid = document.getElementById('private-grid');
+            try {
+                const res = await fetch(`${API_BASE}/api/private-vehicles?${params.toString()}`);
+                const data = await res.json();
+                const list = data.vehicles || [];
+                const avail = list.filter(v => v.status === 'Available').length;
+                document.getElementById('kpi-pvt-avail').textContent = avail;
+
+                grid.innerHTML = list.length ? list.map(v => {
+                    const isAvail = v.status === 'Available';
+                    return `
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-3 border-t-2 border-t-amber-400">
+                            <div class="space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="text-sm font-extrabold text-white">${esc(v.vehicle_type)}</div>
+                                        <div class="text-[11px] font-mono text-amber-300">${esc(v.vehicle_no)} &bull; ⭐ ${esc(v.rating)}</div>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isAvail ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-slate-700 text-slate-300 border-slate-600'}">${esc(v.status)}</span>
+                                </div>
+                                <div class="text-xs text-slate-300"><i class="fa-solid fa-location-dot text-amber-400 mr-1.5"></i>${esc(v.area)}</div>
+                                <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                                    ${v.has_oxygen ? '<span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">O₂ Oxygen Cylinder</span>' : ''}
+                                    ${v.has_stretcher ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Folding Stretcher</span>' : ''}
+                                    <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200">₹${esc(v.rate_per_km)} / km</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400"><i class="fa-solid fa-id-card mr-1"></i>Driver: <strong class="text-slate-200">${esc(v.owner_driver)}</strong></div>
+                            </div>
+                            <div class="flex gap-2 pt-2 border-t border-slate-800">
+                                <button ${isAvail ? '' : 'disabled'} onclick='openDispatch("private_vehicle", "${esc(v.vehicle_code)}", "Private ${esc(v.vehicle_type)} (${esc(v.vehicle_no)})", "${esc(v.city)}", "")' class="flex-1 py-2 rounded-xl text-xs font-extrabold transition ${isAvail ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                                    ${isAvail ? 'Book Private Vehicle' : 'Booked'}
+                                </button>
+                                <a href="tel:${esc(v.phone)}" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold"><i class="fa-solid fa-phone"></i></a>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-xs text-slate-400">No private vehicles match this filter.</div>`;
+            } catch {}
+        }
+
+        async function loadDispatches() {
+            const listEl = document.getElementById('dispatch-list');
+            try {
+                const res = await fetch(`${API_BASE}/api/dispatch/requests`);
+                const data = await res.json();
+                const reqs = data.requests || [];
+                document.getElementById('kpi-dispatches').textContent = reqs.length;
+                listEl.innerHTML = reqs.length ? reqs.map(r => `
+                    <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold text-white">${esc(r.unit_label)} <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] ${r.mode === 'ambulance' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}">${esc(r.request_code)}</span></div>
+                            <div class="text-[11px] text-slate-400 mt-1">${esc(r.patient_name)} (${esc(r.patient_phone)}) &bull; ${esc(r.pickup_address)}, ${esc(r.city)}</div>
+                            ${r.destination_hospital ? `<div class="text-[10.5px] text-emerald-300 mt-0.5">→ ${esc(r.destination_hospital)}</div>` : ''}
+                        </div>
+                        <div class="text-right text-[11px]">
+                            <div class="font-bold text-emerald-300">${esc(r.status)}</div>
+                            <div class="text-slate-400">Driver: ${esc(r.driver_phone)}</div>
+                        </div>
+                    </div>
+                `).join('') : '<div class="text-xs text-slate-400 text-center py-6">No dispatches logged yet.</div>';
+            } catch {}
+        }
+
+        async function simulateBusy(makeBusy) {
+            const city = document.getElementById('city-filter').value;
+            if (city === 'all') {
+                showToast('Pick a specific UP city first (e.g., Lucknow or Kanpur) to simulate!', true);
+                return;
+            }
+            const res = await fetch(`${API_BASE}/api/ambulances/simulate-busy`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ city, busy: makeBusy }),
+            });
+            const data = await res.json();
+            showToast(data.message, !res.ok);
+            await loadAll();
+            if (!makeBusy) switchTab('amb');
+        }
+
+        function openDispatch(mode, code, label, city, dest) {
+            pendingDispatch = { mode, unit_code: code, city };
+            document.getElementById('dm-title').textContent = mode === 'ambulance' ? 'Dispatch Ambulance' : 'Book Private Vehicle';
+            document.getElementById('dm-sub').textContent = `${label} — ${city}`;
+            document.getElementById('dm-dest').value = dest || '';
+            document.getElementById('dispatch-modal').classList.remove('hidden');
+        }
+
+        function closeDispatchModal() {
+            document.getElementById('dispatch-modal').classList.add('hidden');
+        }
+
+        async function submitDispatch(e) {
+            e.preventDefault();
+            if (!pendingDispatch) return;
+            const res = await fetch(`${API_BASE}/api/dispatch/request`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ...pendingDispatch,
+                    patient_name: document.getElementById('dm-name').value.trim(),
+                    patient_phone: document.getElementById('dm-phone').value.trim(),
+                    pickup_address: document.getElementById('dm-pickup').value.trim(),
+                    destination_hospital: document.getElementById('dm-dest').value.trim(),
+                    emergency_note: document.getElementById('dm-note').value.trim(),
+                }),
+            });
+            const data = await res.json();
+            closeDispatchModal();
+            showToast(data.message || 'Dispatched!', !res.ok);
+            loadAll();
+        }
+
+        async function loadAll() {
+            await Promise.all([loadAmbulances(), loadPrivateVehicles(), loadDispatches()]);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCities();
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('city')) document.getElementById('city-filter').value = params.get('city');
+            loadAll();
+        });
+    </script>
+    <script src="../static/js/apex_nav.js" defer></script>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+</body>
+</html>

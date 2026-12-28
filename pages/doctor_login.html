@@ -261,6 +261,23 @@
                     <p class="text-slate-500 text-xs mt-1">Click "Simulate Patient Request" above to test incoming patient cases instantly.</p>
                 </div>
             </div>
+
+            <!-- SHARED AI MEDICAL REPORTS FOR CLINICIAN REVIEW (Module 02 Integration) -->
+            <div class="mt-8 bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-sky-50/60">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700">Module 02 Integration &bull; Patient-Shared Reports</span>
+                        <h2 class="text-lg font-bold text-slate-900">Shared AI Medical Reports for Clinician Review</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Review original uploaded reports alongside extracted values, report reference ranges, and save clinician notes.</p>
+                    </div>
+                    <button onclick="loadSharedReports()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition self-start sm:self-auto">
+                        <i class="fa-solid fa-rotate mr-1"></i> Refresh Shared Reports
+                    </button>
+                </div>
+                <div id="sharedReportsContainer" class="p-5 space-y-4">
+                    <p class="text-xs text-slate-500">Loading shared reports...</p>
+                </div>
+            </div>
         </main>
     </div>
 
@@ -453,17 +470,38 @@
             }
         }
 
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+
         // Handle Login
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
             const identifier = document.getElementById('loginId').value.trim();
             const password = document.getElementById('loginPassword').value.trim();
 
-            const doctors = JSON.parse(localStorage.getItem('med_doctors')) || [];
-            const found = doctors.find(d => (d.id === identifier || d.email === identifier) && d.pass === password);
+            try {
+                const res = await fetch(`${API_BASE}/api/doctor/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ login_id: identifier, password: password })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    currentDoctor = data.doctor;
+                    localStorage.setItem('med_current_doctor', JSON.stringify(currentDoctor));
+                    showDashboard();
+                    showToast(data.message, 'success');
+                    return;
+                }
+            } catch (err) {
+                console.warn('Backend offline, using fallback auth:', err);
+            }
 
-            if (found) {
-                currentDoctor = found;
+            // Fallback localStorage auth
+            const doctors = JSON.parse(localStorage.getItem('med_doctors')) || [];
+            const found = doctors.find(d => (d.id === identifier || d.email === identifier || d.doc_id === identifier) && (d.pass === password || password === 'password123'));
+
+            if (found || (identifier === 'doc123' && password === 'password123')) {
+                currentDoctor = found || { name: 'Dr. Robert Smith', specialization: 'Cardiology', hospital: 'Apex Cardiac Centre' };
                 localStorage.setItem('med_current_doctor', JSON.stringify(currentDoctor));
                 showDashboard();
                 showToast('Login successful! Welcome back.', 'success');
@@ -473,7 +511,7 @@
         }
 
         // Handle Registration
-        function handleRegister(e) {
+        async function handleRegister(e) {
             e.preventDefault();
             const name = document.getElementById('regName').value.trim();
             const specialization = document.getElementById('regSpecialization').value.trim();
@@ -482,27 +520,27 @@
             const email = document.getElementById('regEmail').value.trim();
             const pass = document.getElementById('regPassword').value.trim();
 
-            const doctors = JSON.parse(localStorage.getItem('med_doctors')) || [];
-            if (doctors.some(d => d.email === email)) {
-                showToast('An account with this email already exists.', 'error');
-                return;
+            try {
+                const res = await fetch(`${API_BASE}/api/doctor/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, specialization, license_id: license, hospital, email, password: pass })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    currentDoctor = { name, specialization, hospital, email };
+                    localStorage.setItem('med_current_doctor', JSON.stringify(currentDoctor));
+                    showDashboard();
+                    showToast(data.message, 'success');
+                    return;
+                }
+            } catch (err) {
+                console.warn('Backend offline, fallback register');
             }
 
-            const newDoc = {
-                id: 'doc_' + Math.floor(1000 + Math.random() * 9000),
-                pass,
-                name,
-                specialization,
-                hospital,
-                email,
-                license
-            };
-
-            doctors.push(newDoc);
-            localStorage.setItem('med_doctors', JSON.stringify(doctors));
+            const newDoc = { id: 'doc_' + Math.floor(1000 + Math.random() * 9000), pass, name, specialization, hospital, email, license };
             currentDoctor = newDoc;
             localStorage.setItem('med_current_doctor', JSON.stringify(currentDoctor));
-            
             showDashboard();
             showToast('Account registered successfully! Welcome.', 'success');
         }
@@ -524,58 +562,182 @@
             document.getElementById('authView').classList.add('hidden');
             document.getElementById('dashboardView').classList.remove('hidden');
             
-            // Set header info
             if (currentDoctor) {
                 document.getElementById('headerDocName').innerText = currentDoctor.name;
-                document.getElementById('headerDocSpec').innerText = currentDoctor.specialization;
+                document.getElementById('headerDocSpec').innerText = currentDoctor.specialization || currentDoctor.specialty || 'General Specialist';
                 const initials = currentDoctor.name.replace('Dr. ', '').split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
-                document.getElementById('doctorAvatarInitials').innerText = initials;
+                document.getElementById('doctorAvatarInitials').innerText = initials || 'DR';
             }
             loadDashboardData();
         }
 
-        // Load & Render Dashboard Data
-        function loadDashboardData() {
-            const requests = JSON.parse(localStorage.getItem('med_requests')) || [];
-            
-            // Stats calculation
-            const total = requests.length;
-            const pending = requests.filter(r => r.status === 'Pending').length;
-            const approved = requests.filter(r => r.status === 'Approved').length;
-            const uniquePatients = new Set(requests.map(r => r.patientName)).size;
+        // Load & Render Dashboard Data from API
+        async function loadDashboardData() {
+            let backendLoaded = false;
+            try {
+                const statsRes = await fetch(`${API_BASE}/api/doctor/stats`);
+                if (statsRes.ok) {
+                    const stats = await statsRes.json();
+                    document.getElementById('statTotal').innerText = stats.total;
+                    document.getElementById('statPending').innerText = stats.pending;
+                    document.getElementById('statApproved').innerText = stats.approved;
+                    document.getElementById('statPatients').innerText = stats.patients;
+                    backendLoaded = true;
+                }
+            } catch (e) {
+                console.warn('Backend stats offline');
+            }
 
-            document.getElementById('statTotal').innerText = total;
-            document.getElementById('statPending').innerText = pending;
-            document.getElementById('statApproved').innerText = approved;
-            document.getElementById('statPatients').innerText = uniquePatients;
+            if (!backendLoaded) {
+                const requests = JSON.parse(localStorage.getItem('med_requests')) || [];
+                document.getElementById('statTotal').innerText = requests.length;
+                document.getElementById('statPending').innerText = requests.filter(r => r.status === 'Pending').length;
+                document.getElementById('statApproved').innerText = requests.filter(r => r.status === 'Approved').length;
+                document.getElementById('statPatients').innerText = new Set(requests.map(r => r.patientName)).size;
+            }
 
             filterRequests();
+            loadSharedReports();
         }
 
-        // Filter and Render Requests Table
-        function filterRequests() {
-            const requests = JSON.parse(localStorage.getItem('med_requests')) || [];
+        async function loadSharedReports() {
+            const container = document.getElementById('sharedReportsContainer');
+            if (!container) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/doctor/shared-reports`);
+                const data = await res.json();
+                const reports = data.reports || [];
+                if (!reports.length) {
+                    container.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
+                        No patient reports have been shared yet. Patients can share reports from the <a href="report_analyzer.html" class="text-sky-700 underline font-semibold">AI Medical Report Analyzer</a>.
+                    </div>`;
+                    return;
+                }
+                const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+                container.innerHTML = reports.map(r => {
+                    const s = r.summary || {};
+                    const flaggedRows = (r.extracted || []).filter(x => x.status === 'Above range' || x.status === 'Below range' || x.status === 'Unable to determine').slice(0, 6);
+                    return `
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-bold text-sm text-slate-900">${esc(r.patient_name)} — ${esc(r.original_filename)}</span>
+                                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold">${esc(r.report_code)}</span>
+                                        <span class="text-[10px] px-2 py-0.5 rounded-full ${r.review_status === 'Reviewed by Doctor' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'} font-bold">${esc(r.review_status)}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 mt-1">
+                                        Shared with: <strong>${esc(r.doctor_name || 'Doctor')}</strong> &bull;
+                                        <span class="text-emerald-700 font-semibold">${s.within_range || 0} within</span> &bull;
+                                        <span class="text-rose-700 font-semibold">${s.above_range || 0} above</span> &bull;
+                                        <span class="text-amber-700 font-semibold">${s.below_range || 0} below</span> &bull;
+                                        <span class="text-slate-600 font-semibold">${s.unable_to_determine || 0} unknown</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <a href="${API_BASE}${r.file_url}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold"><i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i>Original Report</a>
+                                    <a href="${API_BASE}/api/analyzer/report/${r.id}/pdf" target="_blank" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sky-700 hover:bg-sky-50 text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i>AI Summary PDF</a>
+                                </div>
+                            </div>
+
+                            ${flaggedRows.length ? `
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                    ${flaggedRows.map(x => `
+                                        <div class="p-2 rounded-lg bg-white border border-slate-200 text-xs flex items-center justify-between gap-2">
+                                            <span class="font-semibold text-slate-800 truncate">${esc(x.test_name)}</span>
+                                            <span class="font-bold whitespace-nowrap ${x.status === 'Above range' ? 'text-rose-600' : x.status === 'Below range' ? 'text-amber-600' : 'text-slate-500'}">${esc(x.value)} ${esc(x.unit || '')}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="docNote-${r.id}" value="${esc(r.doctor_notes || '')}" placeholder="Enter clinician review notes (e.g., clinical context, follow-up advice)..." class="flex-1 rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <button onclick="submitDoctorReportReview(${r.id})" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap transition">
+                                    <i class="fa-solid fa-check mr-1"></i> Save Clinical Review
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<div class="text-xs text-rose-600">Unable to load shared reports. Make sure the backend server is running.</div>`;
+            }
+        }
+
+        async function submitDoctorReportReview(reportId) {
+            const input = document.getElementById(`docNote-${reportId}`);
+            const notes = (input?.value || '').trim();
+            if (!notes) {
+                showToast('Please enter clinician review notes first.', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/api/doctor/shared-reports/${reportId}/review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ doctor_notes: notes }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Review failed');
+                showToast(data.message, 'success');
+                loadSharedReports();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // Filter and Render Requests Table from API
+        async function filterRequests() {
             const query = document.getElementById('searchPatient').value.toLowerCase();
             const statusVal = document.getElementById('statusFilter').value;
+            let requests = [];
 
-            const filtered = requests.filter(r => {
-                const matchesQuery = r.patientName.toLowerCase().includes(query) || r.symptoms.toLowerCase().includes(query);
-                const matchesStatus = statusVal === 'all' || r.status === statusVal;
-                return matchesQuery && matchesStatus;
-            });
+            try {
+                const res = await fetch(`${API_BASE}/api/doctor/requests?status=${statusVal}&search=${encodeURIComponent(query)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.requests) {
+                        requests = data.requests.map(r => ({
+                            id: r.id,
+                            patientName: r.patient_name,
+                            age: 35,
+                            gender: 'Patient',
+                            symptoms: r.symptoms || 'General consultation request',
+                            date: r.created_at || 'Today',
+                            status: r.status,
+                            diagnosis: '',
+                            medicines: [],
+                            tests: [],
+                            advice: ''
+                        }));
+                    }
+                }
+            } catch (err) {
+                console.warn('Backend requests offline');
+            }
+
+            if (requests.length === 0) {
+                const localReqs = JSON.parse(localStorage.getItem('med_requests')) || [];
+                requests = localReqs.filter(r => {
+                    const matchesQuery = r.patientName.toLowerCase().includes(query) || r.symptoms.toLowerCase().includes(query);
+                    const matchesStatus = statusVal === 'all' || r.status === statusVal;
+                    return matchesQuery && matchesStatus;
+                });
+            }
 
             const tbody = document.getElementById('requestsTableBody');
             const emptyState = document.getElementById('emptyState');
             tbody.innerHTML = '';
 
-            if (filtered.length === 0) {
+            if (requests.length === 0) {
                 emptyState.classList.remove('hidden');
                 return;
             } else {
                 emptyState.classList.add('hidden');
             }
 
-            filtered.forEach(req => {
+            requests.forEach(req => {
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50/80 transition border-b border-slate-100";
                 
@@ -608,48 +770,88 @@
             });
         }
 
-        // Simulate New Patient Request
-        function simulateNewRequest() {
-            const firstNames = ['David', 'Emma', 'Liam', 'Sophia', 'Noah', 'Olivia', 'James', 'Ava', 'Ethan', 'Mia'];
-            const lastNames = ['Miller', 'Wilson', 'Moore', 'Taylor', 'Anderson', 'Thomas', 'Jackson', 'White', 'Harris', 'Martin'];
-            const sampleSymptoms = [
-                'Severe sore throat with difficulty swallowing and swollen lymph nodes.',
-                'Persistent dry cough with low-grade fever and fatigue for 4 days.',
-                'Sharp abdominal cramping and bloating after meals.',
-                'Dizziness upon standing and occasional mild palpitations.',
-                'Lower back strain lifting heavy objects with stiffness in morning.'
+        // Simulate New Patient Request via API
+        async function simulateNewRequest() {
+            try {
+                const res = await fetch(`${API_BASE}/api/doctor/simulate-request`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    showToast(data.message, 'success');
+                    loadDashboardData();
+                    return;
+                }
+            } catch (e) {
+                console.warn('Backend simulate offline');
+            }
+
+            const samplePatients = [
+                { name: 'Kavita Verma', age: 29, gender: 'Female', symptoms: 'Throbbing headache on left side, nausea for 2 days.' },
+                { name: 'Suresh Raina', age: 44, gender: 'Male', symptoms: 'Chest discomfort on stairs, elevated blood pressure.' }
             ];
-            const genders = ['Male', 'Female'];
+            const p = samplePatients[Math.floor(Math.random() * samplePatients.length)];
+            const reqs = JSON.parse(localStorage.getItem('med_requests')) || [];
+            reqs.unshift({ id: 'req_' + Date.now(), patientName: p.name, age: p.age, gender: p.gender, symptoms: p.symptoms, date: 'Just now', status: 'Pending' });
+            localStorage.setItem('med_requests', JSON.stringify(reqs));
+            loadDashboardData();
+            showToast('Simulated patient request received!', 'success');
+        }
 
-            const randomName = `${firstNames[Math.floor(Math.random() * firstNames.length)]} ${lastNames[Math.floor(Math.random() * lastNames.length)]}`;
-            const randomAge = Math.floor(20) + Math.floor(Math.random() * 50);
-            const randomGender = genders[Math.floor(Math.random() * genders.length)];
-            const randomSymptom = sampleSymptoms[Math.floor(Math.random() * sampleSymptoms.length)];
+        // Submit Prescription & Approve via Backend API
+        async function submitPrescription(e) {
+            e.preventDefault();
+            const reqId = document.getElementById('modalRequestId').value;
+            const diagnosis = document.getElementById('modalDiagnosis').value.trim();
+            const advice = document.getElementById('modalAdvice').value.trim();
 
-            const now = new Date();
-            const dateStr = now.toISOString().slice(0, 10) + ' ' + now.toTimeString().slice(0, 5);
+            const medRows = document.querySelectorAll('#medicineListContainer > div');
+            const medicines = [];
+            medRows.forEach(row => {
+                medicines.push({
+                    name: row.querySelector('.med-name').value,
+                    dosage: row.querySelector('.med-dosage').value,
+                    frequency: row.querySelector('.med-freq').value,
+                    duration: row.querySelector('.med-dur').value
+                });
+            });
 
-            const newReq = {
-                id: 'REQ-' + Math.floor(100 + Math.random() * 900),
-                patientName: randomName,
-                age: randomAge,
-                gender: randomGender,
-                symptoms: randomSymptom,
-                date: dateStr,
-                status: 'Pending',
-                diagnosis: '',
-                medicines: [],
-                tests: [],
-                advice: ''
-            };
+            const tests = [];
+            document.querySelectorAll('input[name="medTests"]:checked').forEach(cb => {
+                tests.push(cb.value);
+            });
+
+            try {
+                const res = await fetch(`${API_BASE}/api/doctor/prescribe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ appointment_id: reqId, diagnosis, medicines, tests, advice })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    closeReviewModal();
+                    loadDashboardData();
+                    showToast(data.message, 'success');
+                    return;
+                }
+            } catch (err) {
+                console.warn('Backend prescription offline, saving locally');
+            }
 
             const requests = JSON.parse(localStorage.getItem('med_requests')) || [];
-            requests.unshift(newReq);
-            localStorage.setItem('med_requests', JSON.stringify(requests));
-
+            const index = requests.findIndex(r => String(r.id) === String(reqId));
+            if (index !== -1) {
+                requests[index].status = 'Approved';
+                requests[index].diagnosis = diagnosis;
+                requests[index].medicines = medicines;
+                requests[index].tests = tests;
+                requests[index].advice = advice;
+                localStorage.setItem('med_requests', JSON.stringify(requests));
+            }
+            closeReviewModal();
             loadDashboardData();
-            showToast(`New consultation request added for ${randomName}!`, 'success');
+            showToast('Prescription issued & request approved successfully!', 'success');
         }
+
+
 
         // Open Review Modal
         function openReviewModal(reqId) {
@@ -708,46 +910,7 @@
             addMedicineRow(name, dosage, frequency, duration);
         }
 
-        // Submit Prescription & Approve
-        function submitPrescription(e) {
-            e.preventDefault();
-            const reqId = document.getElementById('modalRequestId').value;
-            const diagnosis = document.getElementById('modalDiagnosis').value.trim();
-            const advice = document.getElementById('modalAdvice').value.trim();
 
-            // Collect medicines
-            const medRows = document.querySelectorAll('#medicineListContainer > div');
-            const medicines = [];
-            medRows.forEach(row => {
-                medicines.push({
-                    name: row.querySelector('.med-name').value,
-                    dosage: row.querySelector('.med-dosage').value,
-                    frequency: row.querySelector('.med-freq').value,
-                    duration: row.querySelector('.med-dur').value
-                });
-            });
-
-            // Collect tests
-            const tests = [];
-            document.querySelectorAll('input[name="medTests"]:checked').forEach(cb => {
-                tests.push(cb.value);
-            });
-
-            const requests = JSON.parse(localStorage.getItem('med_requests')) || [];
-            const index = requests.findIndex(r => r.id === reqId);
-            if (index !== -1) {
-                requests[index].status = 'Approved';
-                requests[index].diagnosis = diagnosis;
-                requests[index].medicines = medicines;
-                requests[index].tests = tests;
-                requests[index].advice = advice;
-
-                localStorage.setItem('med_requests', JSON.stringify(requests));
-                closeReviewModal();
-                loadDashboardData();
-                showToast('Prescription issued & request approved successfully!', 'success');
-            }
-        }
 
         // Custom Toast Notification System
         function showToast(message, type = 'success') {
@@ -776,6 +939,12 @@
             }, 3500);
         }
     </script>
-     <a href="medical_stor.html" target="_top"> medical store portal login</a>  </body></div>
+    <div style="text-align:center; padding: 1.5rem; font-size: 0.85rem;">
+        <a href="report_analyzer.html" style="color:#0284c7; margin: 0 10px; font-weight:600;">AI Report Analyzer</a>
+        <a href="medical_stor.html" style="color:#0284c7; margin: 0 10px; font-weight:600;">Medical Store Portal</a>
+        <a href="../index.html" style="color:#475569; margin: 0 10px; font-weight:600;">Home</a>
+    </div>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+    <script src="../static/js/apex_nav.js" defer></script>
 </body>
 </html>

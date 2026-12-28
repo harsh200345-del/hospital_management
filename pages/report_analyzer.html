@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Medical Report Analyzer | APEX Innovation (SIH 2026)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.12), transparent 36%),
+                radial-gradient(circle at 88% 18%, rgba(20, 184, 166, 0.10), transparent 36%);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.80);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.55);
+        }
+        .drop-zone-active {
+            border-color: #38bdf8 !important;
+            background: rgba(14, 165, 233, 0.12) !important;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-500 selection:text-white">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <a href="../index.html" class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-sky-500/20">
+                    <i class="fa-solid fa-file-waveform text-base"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-sky-400 uppercase block leading-tight">Apex Innovation &bull; Module 02</span>
+                    <span class="text-sm sm:text-base font-extrabold text-white tracking-tight">AI Medical Report Analyzer</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center space-x-5 text-xs font-semibold text-slate-300">
+                <a href="dashboard.html" class="hover:text-sky-400 transition">Dashboard</a>
+                <a href="../index.html" class="hover:text-sky-400 transition">Home</a>
+                <a href="patient_login.html" class="hover:text-sky-400 transition">Patient Portal</a>
+                <a href="doctor_login.html" class="hover:text-sky-400 transition">Doctor Portal</a>
+                <a href="pathology.html" class="hover:text-sky-400 transition">Diagnostics</a>
+                <a href="long_term_health.html" class="hover:text-sky-400 transition">Long-Term Health</a>
+            </nav>
+
+            <div class="flex items-center space-x-2">
+                <button onclick="switchTab('analyze')" id="nav-tab-analyze" class="px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-bold transition">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Analyzer
+                </button>
+                <button onclick="switchTab('history')" id="nav-tab-history" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-bold transition">
+                    <i class="fa-solid fa-clock-rotate-left mr-1"></i> History
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- EDUCATIONAL DISCLAIMER -->
+        <div class="rounded-2xl bg-amber-500/10 border border-amber-400/35 p-4 flex items-start gap-3">
+            <i class="fa-solid fa-shield-halved text-amber-300 text-lg mt-0.5 shrink-0"></i>
+            <div id="analyzer-disclaimer-text" class="text-xs sm:text-sm text-amber-100 leading-relaxed">
+                <strong class="text-amber-300">AI-Assisted Understanding, Not Medical Diagnosis:</strong>
+                This module extracts laboratory values and compares them <strong>only</strong> against the reference ranges printed on the uploaded report.
+                It does not diagnose diseases, prescribe medicines, or recommend treatments. Always review the original report with a qualified doctor.
+            </div>
+        </div>
+
+        <!-- BACKEND OFFLINE NOTICE (auto-hidden when Flask server is reachable) -->
+        <div id="backend-offline-banner" class="hidden rounded-2xl bg-rose-500/15 border border-rose-400/40 p-4 flex items-start gap-3">
+            <i class="fa-solid fa-plug-circle-xmark text-rose-300 text-lg mt-0.5 shrink-0"></i>
+            <div class="text-xs sm:text-sm text-rose-100 leading-relaxed">
+                <strong class="text-rose-200">Backend Server Not Running:</strong>
+                The AI Report Analyzer needs the Python Flask server for PDF extraction, analysis, history, and doctor sharing.
+                Double-click <code class="px-1.5 py-0.5 rounded bg-slate-900 text-sky-300">start.bat</code> (or run <code class="px-1.5 py-0.5 rounded bg-slate-900 text-sky-300">python app.py</code>) inside <code class="px-1.5 py-0.5 rounded bg-slate-900 text-sky-300">patient_talking_software</code>, keep that window open, and click
+                <button onclick="loadCapabilities(); loadHistory();" class="underline font-bold text-white hover:text-sky-200">Retry Connection</button>.
+            </div>
+        </div>
+
+        <!-- WORKFLOW STEPPER -->
+        <div id="workflow-stepper" class="glass-card rounded-2xl p-4 overflow-x-auto">
+            <div class="flex items-center justify-between min-w-[700px] gap-2 text-[11px] font-semibold">
+                <div id="step-upload" class="flex items-center gap-2 text-sky-400"><span class="w-6 h-6 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center font-bold">1</span>Upload &amp; Validate</div>
+                <i class="fa-solid fa-chevron-right text-slate-600 text-[10px]"></i>
+                <div id="step-extract" class="flex items-center gap-2 text-slate-400"><span class="w-6 h-6 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">2</span>PDF / OCR Extract</div>
+                <i class="fa-solid fa-chevron-right text-slate-600 text-[10px]"></i>
+                <div id="step-structure" class="flex items-center gap-2 text-slate-400"><span class="w-6 h-6 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">3</span>Structure &amp; Verify</div>
+                <i class="fa-solid fa-chevron-right text-slate-600 text-[10px]"></i>
+                <div id="step-compare" class="flex items-center gap-2 text-slate-400"><span class="w-6 h-6 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">4</span>Compare Range</div>
+                <i class="fa-solid fa-chevron-right text-slate-600 text-[10px]"></i>
+                <div id="step-explain" class="flex items-center gap-2 text-slate-400"><span class="w-6 h-6 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">5</span>AI Explanation</div>
+                <i class="fa-solid fa-chevron-right text-slate-600 text-[10px]"></i>
+                <div id="step-share" class="flex items-center gap-2 text-slate-400"><span class="w-6 h-6 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">6</span>Doctor Review</div>
+            </div>
+        </div>
+
+        <!-- TAB: ANALYZER -->
+        <div id="tab-analyze" class="space-y-6">
+
+            <!-- UPLOAD + SAMPLE REPORTS GRID -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Upload Card -->
+                <div class="lg:col-span-2 glass-card rounded-3xl p-6 sm:p-8">
+                    <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-white">Upload Medical Lab Report</h1>
+                            <p class="text-xs text-slate-400 mt-1">Accepts digital PDFs, scanned PDFs, JPG, and PNG reports (up to 15 MB).</p>
+                        </div>
+                        <div id="cap-badges" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- Drop Zone -->
+                    <div id="drop-zone"
+                         onclick="document.getElementById('report-file-input').click()"
+                         class="border-2 border-dashed border-slate-700 hover:border-sky-400/70 rounded-2xl p-8 text-center cursor-pointer transition bg-slate-900/50">
+                        <input type="file" id="report-file-input" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="onFilePicked(this.files[0])">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
+                        </div>
+                        <p class="text-sm font-bold text-white" id="upload-label">Click to select or drag &amp; drop your lab report</p>
+                        <p class="text-xs text-slate-400 mt-1" id="upload-sublabel">PDF (recommended for instant PyMuPDF extraction), JPG, or PNG</p>
+                    </div>
+
+                    <!-- Metadata & Consent -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-300 block mb-1">Patient Name (for summary PDF)</label>
+                            <input type="text" id="patient-name" placeholder="e.g., Aarav Sharma"
+                                   class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-300 block mb-1">Patient Email / ID (links to Long-Term History)</label>
+                            <input type="text" id="patient-cred" value="guest_patient"
+                                   class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                    </div>
+
+                    <div class="mt-4 p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+                        <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-200">
+                            <input type="checkbox" id="consent-check" checked class="mt-0.5 w-4 h-4 accent-sky-500">
+                            <span>
+                                <strong>Patient Consent:</strong> I understand my uploaded report is processed locally by APEX to extract text, compare values against the report's own reference ranges, and generate educational explanations. Nothing is shared with a doctor until I explicitly click "Share with Doctor."
+                            </span>
+                        </label>
+                        <label class="flex items-center gap-2.5 cursor-pointer text-xs text-slate-300">
+                            <input type="checkbox" id="save-history-check" checked class="w-4 h-4 accent-teal-500">
+                            <span>Save this analysis to my Long-Term Health report history (you can delete it anytime).</span>
+                        </label>
+                    </div>
+
+                    <div class="mt-5 flex flex-wrap items-center gap-3">
+                        <button onclick="submitReportAnalysis()" id="btn-analyze"
+                                class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-teal-400 hover:from-sky-400 hover:to-teal-300 text-slate-950 text-sm font-extrabold transition shadow-lg shadow-sky-500/20 flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                            <span>Validate &amp; Analyze Report</span>
+                        </button>
+                        <span id="status-msg" class="text-xs text-slate-400"></span>
+                    </div>
+                </div>
+
+                <!-- Sample Demo Reports Card -->
+                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-300 text-[10px] font-bold uppercase tracking-wider mb-3">
+                            <i class="fa-solid fa-flask"></i> One-Click Real PDF Pipeline
+                        </span>
+                        <h2 class="text-lg font-extrabold text-white">Try Fictional Lab PDFs</h2>
+                        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                            Generates a real pathology PDF and executes the full PyMuPDF extraction &rarr; structuring &rarr; reference comparison &rarr; AI explanation pipeline live.
+                        </p>
+
+                        <div class="mt-4 space-y-2.5">
+                            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/40 transition">
+                                <div class="text-xs font-bold text-white">CBC &amp; Glucose Panel</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Hemoglobin, RBC, WBC, Platelets, Fasting Sugar, HbA1c, Urine Protein</div>
+                                <div class="mt-2.5 flex items-center gap-2">
+                                    <button onclick="runDemoSample('cbc_metabolic')" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition">Analyze Now</button>
+                                    <a data-sample-pdf="cbc_metabolic" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition"><i class="fa-solid fa-download mr-1"></i>PDF</a>
+                                </div>
+                            </div>
+
+                            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/40 transition">
+                                <div class="text-xs font-bold text-white">Lipid &amp; Thyroid Profile</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Cholesterol, HDL, LDL, Triglycerides, TSH, T3, T4, Vitamin D</div>
+                                <div class="mt-2.5 flex items-center gap-2">
+                                    <button onclick="runDemoSample('lipid_thyroid')" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition">Analyze Now</button>
+                                    <a data-sample-pdf="lipid_thyroid" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition"><i class="fa-solid fa-download mr-1"></i>PDF</a>
+                                </div>
+                            </div>
+
+                            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/40 transition">
+                                <div class="text-xs font-bold text-white">LFT &amp; KFT + Edge Case</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Includes a missing reference range row to test "Unable to determine" safety.</div>
+                                <div class="mt-2.5 flex items-center gap-2">
+                                    <button onclick="runDemoSample('liver_kidney')" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition">Analyze Now</button>
+                                    <a data-sample-pdf="liver_kidney" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition"><i class="fa-solid fa-download mr-1"></i>PDF</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
+                        <i class="fa-solid fa-microscope text-emerald-400 mr-1"></i>
+                        Booked a lab test? Receive &amp; analyze digital reports in <a href="pathology.html" class="text-sky-400 underline">Diagnostics &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EXISTING FILE PROMPT (when coming from Patient Portal View 4) -->
+            <div id="existing-file-banner" class="hidden glass-card rounded-2xl p-5 border-l-4 border-l-teal-400 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-white">Report Ready from Patient Portal</h3>
+                    <p class="text-xs text-slate-300 mt-0.5" id="existing-file-desc"></p>
+                </div>
+                <button onclick="analyzeExistingFromUrl()" class="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-extrabold transition">
+                    Consent &amp; Analyze Now
+                </button>
+            </div>
+
+            <!-- RESULTS DASHBOARD -->
+            <section id="results-section" class="hidden space-y-6">
+
+                <!-- Top Result Action Bar -->
+                <div class="glass-card rounded-3xl p-6 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span id="res-code" class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold"></span>
+                            <span id="res-source" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-semibold"></span>
+                            <span id="res-review-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"></span>
+                        </div>
+                        <h2 id="res-filename" class="text-xl font-extrabold text-white"></h2>
+                        <p id="res-meta" class="text-xs text-slate-400 mt-1"></p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a id="btn-view-original" href="#" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-pdf text-rose-400"></i> Original Report
+                        </a>
+                        <button onclick="downloadPdfSummary()" id="btn-download-pdf" class="px-3.5 py-2 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-arrow-down"></i> Download Educational PDF
+                        </button>
+                        <button onclick="openShareModal()" id="btn-share-doctor" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 transition shadow-lg shadow-sky-500/20">
+                            <i class="fa-solid fa-user-doctor"></i> Share With Doctor
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Warnings Banner -->
+                <div id="res-warnings" class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/35 p-4 text-xs text-amber-100 space-y-1"></div>
+
+                <!-- Doctor Clinical Review Banner (when reviewed) -->
+                <div id="res-doctor-review" class="hidden rounded-2xl bg-emerald-500/10 border border-emerald-400/40 p-5">
+                    <div class="flex items-center gap-2 text-emerald-300 font-bold text-sm mb-1">
+                        <i class="fa-solid fa-stethoscope"></i>
+                        <span id="doc-review-title">Clinician Review Completed</span>
+                    </div>
+                    <p id="doc-review-notes" class="text-sm text-emerald-50 leading-relaxed"></p>
+                    <p id="doc-review-time" class="text-[11px] text-emerald-300/80 mt-2"></p>
+                </div>
+
+                <!-- KPI Summary Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div class="glass-card rounded-2xl p-4 border-t-2 border-t-sky-400">
+                        <div class="text-2xl font-extrabold text-white" id="kpi-total">0</div>
+                        <div class="text-[11px] text-slate-400 font-semibold mt-0.5">Total Tests</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4 border-t-2 border-t-emerald-400">
+                        <div class="text-2xl font-extrabold text-emerald-400" id="kpi-within">0</div>
+                        <div class="text-[11px] text-slate-400 font-semibold mt-0.5">Within Range</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4 border-t-2 border-t-rose-400">
+                        <div class="text-2xl font-extrabold text-rose-400" id="kpi-above">0</div>
+                        <div class="text-[11px] text-slate-400 font-semibold mt-0.5">Above Range</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4 border-t-2 border-t-amber-400">
+                        <div class="text-2xl font-extrabold text-amber-400" id="kpi-below">0</div>
+                        <div class="text-[11px] text-slate-400 font-semibold mt-0.5">Below Range</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4 border-t-2 border-t-slate-400">
+                        <div class="text-2xl font-extrabold text-slate-300" id="kpi-unknown">0</div>
+                        <div class="text-[11px] text-slate-400 font-semibold mt-0.5">Unable to Determine</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4 border-t-2 border-t-orange-400">
+                        <div class="text-2xl font-extrabold text-orange-400" id="kpi-review">0</div>
+                        <div class="text-[11px] text-slate-400 font-semibold mt-0.5">Needs Review</div>
+                    </div>
+                </div>
+
+                <!-- Plain-Language Overview -->
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-comment-medical text-sky-400 mr-1.5"></i>Plain-Language Overview</h3>
+                        <span id="exp-source-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold"></span>
+                    </div>
+                    <p id="res-overview" class="text-sm text-slate-200 leading-relaxed"></p>
+                </div>
+
+                <!-- Extracted Results Table + Inline Verification Editor -->
+                <div class="glass-card rounded-3xl overflow-hidden">
+                    <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-extrabold text-white">Structured Lab Results &amp; Reference-Range Check</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Click "Verify / Edit Rows" to fix any uncertain OCR extraction or add a missing test manually, then re-analyze.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleEditMode()" id="btn-edit-mode" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 transition">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i> Verify / Edit Rows
+                            </button>
+                            <button onclick="addEditableRow()" id="btn-add-row" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-teal-300 transition">
+                                <i class="fa-solid fa-plus mr-1"></i> Add Row
+                            </button>
+                            <button onclick="saveVerifiedRows()" id="btn-save-edits" class="hidden px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+                                <i class="fa-solid fa-check mr-1"></i> Save &amp; Re-Analyze
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-900/90 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                                <tr>
+                                    <th class="px-5 py-3">Test Name</th>
+                                    <th class="px-4 py-3">Result</th>
+                                    <th class="px-4 py-3">Unit</th>
+                                    <th class="px-4 py-3">Report Reference Range</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-4 py-3">Source</th>
+                                    <th class="px-4 py-3">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-tbody" class="divide-y divide-slate-800/80 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Questions for Doctor + Raw Text -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-card rounded-3xl p-6">
+                        <h3 class="text-base font-extrabold text-white mb-1"><i class="fa-solid fa-circle-question text-teal-400 mr-1.5"></i>Questions to Discuss With Your Doctor</h3>
+                        <p class="text-xs text-slate-400 mb-4">Generated from your extracted results to help make your consultation productive.</p>
+                        <ul id="questions-list" class="space-y-2.5 text-sm text-slate-200"></ul>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-extrabold text-white"><i class="fa-solid fa-code text-sky-400 mr-1.5"></i>Raw Extracted Text</h3>
+                            <button onclick="copyRawText()" class="text-xs text-sky-400 hover:text-sky-300 font-semibold"><i class="fa-regular fa-copy mr-1"></i>Copy</button>
+                        </div>
+                        <pre id="raw-text-box" class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-[11px] text-slate-300 overflow-auto max-h-64 whitespace-pre-wrap font-mono"></pre>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB: SAVED HISTORY -->
+        <div id="tab-history" class="hidden space-y-4">
+            <div class="glass-card rounded-3xl p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white">Consent-Approved Report History</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Open any saved report to view its educational summary, share with a doctor, or delete it.</p>
+                    </div>
+                    <button onclick="loadHistory()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+                        <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                    </button>
+                </div>
+                <div id="history-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- SHARE WITH DOCTOR MODAL -->
+    <div id="share-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-sky-500/30">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-white">Share Report With Doctor</h3>
+                <button onclick="closeShareModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                Both the <strong>original uploaded report</strong> and the <strong>structured educational summary</strong> will be available in the selected doctor's portal for professional review.
+            </p>
+            <label class="text-xs font-semibold text-slate-300 block mb-1.5">Choose Doctor</label>
+            <select id="doctor-select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500 mb-4"></select>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeShareModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Cancel</button>
+                <button onclick="confirmShareWithDoctor()" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold">Confirm &amp; Share</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl px-4 py-3 text-xs font-bold shadow-2xl border"></div>
+
+    <script>
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+        let selectedFile = null;
+        let currentReport = null;
+        let isEditMode = false;
+        let pendingExistingFile = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[m]));
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl px-4 py-3 text-xs font-bold shadow-2xl border ' +
+                (type === 'error'
+                    ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+                    : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200');
+            setTimeout(() => t.classList.add('hidden'), 4200);
+        }
+
+        function setStepperStage(activeIdx) {
+            const ids = ['step-upload', 'step-extract', 'step-structure', 'step-compare', 'step-explain', 'step-share'];
+            ids.forEach((id, idx) => {
+                const el = document.getElementById(id);
+                const badge = el.querySelector('span');
+                if (idx <= activeIdx) {
+                    el.className = 'flex items-center gap-2 text-sky-300';
+                    badge.className = 'w-6 h-6 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center font-bold';
+                } else {
+                    el.className = 'flex items-center gap-2 text-slate-400';
+                    badge.className = 'w-6 h-6 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold';
+                }
+            });
+        }
+
+        function switchTab(tab) {
+            document.getElementById('tab-analyze').classList.toggle('hidden', tab !== 'analyze');
+            document.getElementById('tab-history').classList.toggle('hidden', tab !== 'history');
+            document.getElementById('workflow-stepper').classList.toggle('hidden', tab !== 'analyze');
+            document.getElementById('nav-tab-analyze').className = tab === 'analyze'
+                ? 'px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-bold transition'
+                : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-bold transition';
+            document.getElementById('nav-tab-history').className = tab === 'history'
+                ? 'px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-bold transition'
+                : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-bold transition';
+            if (tab === 'history') loadHistory();
+        }
+
+        async function loadCapabilities() {
+            const offlineBanner = document.getElementById('backend-offline-banner');
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/capabilities`);
+                const data = await res.json();
+                if (data.status !== 'success') return;
+                offlineBanner.classList.add('hidden');
+                const c = data.capabilities;
+                const badges = [
+                    { label: 'PyMuPDF', ok: c.pymupdf },
+                    { label: 'Tesseract OCR', ok: c.tesseract_ocr },
+                    { label: 'OpenCV', ok: c.opencv },
+                    { label: c.llm_api_configured ? 'LLM API' : 'Glossary AI', ok: true },
+                ];
+                document.getElementById('cap-badges').innerHTML = badges.map(b =>
+                    `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        b.ok ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-400'
+                    }">${b.ok ? '✓' : '○'} ${b.label}</span>`
+                ).join('');
+            } catch (err) {
+                offlineBanner.classList.remove('hidden');
+                console.warn('Capabilities check failed:', err);
+            }
+        }
+
+        // Drag and Drop setup
+        const dropZone = document.getElementById('drop-zone');
+        ['dragenter', 'dragover'].forEach(ev => {
+            dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('drop-zone-active'); });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+            dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('drop-zone-active'); });
+        });
+        dropZone.addEventListener('drop', e => {
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) onFilePicked(e.dataTransfer.files[0]);
+        });
+
+        function onFilePicked(file) {
+            if (!file) return;
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) {
+                showToast('Unsupported format. Please select a PDF, JPG, or PNG file.', 'error');
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                showToast('File exceeds 15 MB safety limit.', 'error');
+                return;
+            }
+            selectedFile = file;
+            document.getElementById('upload-label').textContent = `Selected: ${file.name}`;
+            document.getElementById('upload-sublabel').textContent = `${(file.size / 1024).toFixed(1)} KB • Ready for validation & extraction`;
+        }
+
+        async function submitReportAnalysis() {
+            if (!selectedFile) {
+                showToast('Please select a PDF, JPG, or PNG lab report first (or try a sample PDF on the right).', 'error');
+                return;
+            }
+            if (!document.getElementById('consent-check').checked) {
+                showToast('Please check the patient consent box before analyzing.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-analyze');
+            const msg = document.getElementById('status-msg');
+            btn.disabled = true;
+            btn.classList.add('opacity-70');
+            msg.textContent = 'Validating file, extracting text, comparing ranges...';
+            setStepperStage(1);
+
+            const fd = new FormData();
+            fd.append('file', selectedFile);
+            fd.append('consent_given', 'true');
+            fd.append('save_to_history', document.getElementById('save-history-check').checked ? 'true' : 'false');
+            fd.append('patient_name', document.getElementById('patient-name').value.trim() || 'Patient');
+            fd.append('patient_credential', document.getElementById('patient-cred').value.trim() || 'guest_patient');
+            fd.append('source_module', 'upload');
+
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/analyze`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') {
+                    throw new Error(data.message || 'Analysis failed.');
+                }
+                renderReport(data.report);
+                showToast('Report analyzed successfully!');
+                msg.textContent = '';
+            } catch (err) {
+                setStepperStage(0);
+                const friendly = err.message === 'Failed to fetch'
+                    ? 'Backend server is not running. Double-click start.bat (or run python app.py) and try again.'
+                    : err.message;
+                if (err.message === 'Failed to fetch') {
+                    document.getElementById('backend-offline-banner').classList.remove('hidden');
+                }
+                showToast(friendly, 'error');
+                msg.textContent = friendly;
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70');
+            }
+        }
+
+        async function runDemoSample(profileKey) {
+            const msg = document.getElementById('status-msg');
+            msg.textContent = `Generating sample PDF (${profileKey}) and running full analysis pipeline...`;
+            setStepperStage(2);
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/demo-sample`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        profile: profileKey,
+                        patient_credential: document.getElementById('patient-cred').value.trim() || 'guest_patient',
+                        patient_name: document.getElementById('patient-name').value.trim() || '',
+                        save_to_history: true,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Sample analysis failed.');
+                renderReport(data.report);
+                showToast('Sample lab report PDF extracted & analyzed!');
+                msg.textContent = '';
+            } catch (err) {
+                setStepperStage(0);
+                const friendly = err.message === 'Failed to fetch'
+                    ? 'Backend server is not running. Double-click start.bat (or run python app.py) and try again.'
+                    : err.message;
+                if (err.message === 'Failed to fetch') {
+                    document.getElementById('backend-offline-banner').classList.remove('hidden');
+                }
+                showToast(friendly, 'error');
+                msg.textContent = friendly;
+            }
+        }
+
+        async function analyzeExistingFromUrl() {
+            if (!pendingExistingFile) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/analyze-existing`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        stored_filename: pendingExistingFile.stored_filename,
+                        original_name: pendingExistingFile.original_name,
+                        patient_credential: document.getElementById('patient-cred').value.trim() || 'guest_patient',
+                        consent_given: true,
+                        save_to_history: true,
+                        source_module: 'patient_portal',
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Failed to analyze file.');
+                document.getElementById('existing-file-banner').classList.add('hidden');
+                renderReport(data.report);
+                showToast('Uploaded patient portal report analyzed!');
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function statusBadgeHtml(status) {
+            if (status === 'Within range') return `<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold whitespace-nowrap">✓ Within range</span>`;
+            if (status === 'Above range') return `<span class="px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold whitespace-nowrap">▲ Above range</span>`;
+            if (status === 'Below range') return `<span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold whitespace-nowrap">▼ Below range</span>`;
+            return `<span class="px-2.5 py-1 rounded-full bg-slate-700/70 border border-slate-600 text-slate-200 text-[11px] font-bold whitespace-nowrap">? Unable to determine</span>`;
+        }
+
+        function renderReport(report) {
+            currentReport = report;
+            window.__APEX_ACTIVE_REPORT__ = report;
+            window.dispatchEvent(new CustomEvent('apex:report-loaded', { detail: report }));
+            isEditMode = false;
+            document.getElementById('results-section').classList.remove('hidden');
+            document.getElementById('btn-add-row').classList.add('hidden');
+            document.getElementById('btn-save-edits').classList.add('hidden');
+            document.getElementById('btn-edit-mode').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1"></i> Verify / Edit Rows';
+
+            setStepperStage(report.shared_with_doctor ? 5 : 4);
+
+            document.getElementById('res-code').textContent = report.report_code || 'REPORT';
+            document.getElementById('res-source').textContent = `Source: ${(report.source_module || 'upload').replace('_', ' ')}`;
+            document.getElementById('res-filename').textContent = report.original_filename;
+            document.getElementById('res-meta').textContent =
+                `Patient: ${report.patient_name || 'Patient'} • Pages: ${report.page_count || 1} • Method: ${report.extraction_method || 'PyMuPDF'} • Analyzed: ${report.created_at || ''}`;
+
+            const revBadge = document.getElementById('res-review-badge');
+            const rs = report.review_status || 'Unshared';
+            revBadge.textContent = rs;
+            if (rs.includes('Reviewed')) {
+                revBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold';
+            } else if (rs.includes('Pending')) {
+                revBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold';
+            } else {
+                revBadge.className = 'px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[11px] font-bold';
+            }
+
+            document.getElementById('btn-view-original').href = `${API_BASE}${report.file_url}`;
+            document.getElementById('btn-download-pdf').disabled = !report.id;
+            document.getElementById('btn-share-doctor').disabled = !report.id;
+            document.getElementById('btn-edit-mode').disabled = !report.id;
+
+            // Warnings
+            const warnEl = document.getElementById('res-warnings');
+            const warnings = report.warnings || [];
+            if (warnings.length) {
+                warnEl.classList.remove('hidden');
+                warnEl.innerHTML = warnings.map(w => `<div><i class="fa-solid fa-triangle-exclamation text-amber-300 mr-1.5"></i>${escapeHtml(w)}</div>`).join('');
+            } else {
+                warnEl.classList.add('hidden');
+            }
+
+            // Doctor review card
+            const docRevEl = document.getElementById('res-doctor-review');
+            if (report.doctor_notes) {
+                docRevEl.classList.remove('hidden');
+                document.getElementById('doc-review-title').textContent = `Clinician Review by ${report.doctor_name || 'Doctor'}`;
+                document.getElementById('doc-review-notes').textContent = report.doctor_notes;
+                document.getElementById('doc-review-time').textContent = `Reviewed on: ${report.doctor_reviewed_at || ''}`;
+            } else {
+                docRevEl.classList.add('hidden');
+            }
+
+            // KPIs
+            const s = report.summary || {};
+            document.getElementById('kpi-total').textContent = s.total_tests ?? 0;
+            document.getElementById('kpi-within').textContent = s.within_range ?? 0;
+            document.getElementById('kpi-above').textContent = s.above_range ?? 0;
+            document.getElementById('kpi-below').textContent = s.below_range ?? 0;
+            document.getElementById('kpi-unknown').textContent = s.unable_to_determine ?? 0;
+            document.getElementById('kpi-review').textContent = s.needs_review ?? 0;
+
+            // Overview
+            const exp = report.explanations || {};
+            document.getElementById('res-overview').textContent = exp.overview || '';
+            document.getElementById('exp-source-badge').textContent =
+                exp.source === 'gemini_llm' ? 'Enhanced by Gemini LLM (Grounded)' : 'APEX Curated Medical Glossary';
+
+            renderResultsTable();
+
+            // Questions
+            const qList = document.getElementById('questions-list');
+            const qs = report.questions || exp.questions || [];
+            qList.innerHTML = qs.map((q, i) => `
+                <li class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+                    <span class="w-5 h-5 rounded-full bg-teal-500/20 text-teal-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <span>${escapeHtml(q)}</span>
+                </li>
+            `).join('');
+
+            // Raw text
+            document.getElementById('raw-text-box').textContent = report.raw_text || '(No embedded text extracted. You can add rows manually using Verify / Edit Rows.)';
+
+            document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function renderResultsTable() {
+            const tbody = document.getElementById('results-tbody');
+            const rows = currentReport?.extracted || [];
+            const expItems = currentReport?.explanations?.items || [];
+            const expMap = {};
+            expItems.forEach(e => { expMap[e.row_id] = e; });
+
+            if (!rows.length && !isEditMode) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400 text-xs">
+                    No structured test rows detected automatically. Click <strong>Verify / Edit Rows</strong> above to add test values manually and compare against your report's printed reference range.
+                </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map((row, idx) => {
+                const exp = expMap[row.row_id] || {};
+                if (isEditMode) {
+                    return `
+                        <tr class="bg-slate-900/50">
+                            <td class="px-4 py-2"><input data-idx="${idx}" data-field="test_name" value="${escapeHtml(row.test_name)}" class="w-full min-w-[140px] rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"></td>
+                            <td class="px-3 py-2"><input data-idx="${idx}" data-field="value" value="${escapeHtml(row.value)}" class="w-24 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"></td>
+                            <td class="px-3 py-2"><input data-idx="${idx}" data-field="unit" value="${escapeHtml(row.unit)}" placeholder="e.g. mg/dL" class="w-24 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"></td>
+                            <td class="px-3 py-2"><input data-idx="${idx}" data-field="ref_range_raw" value="${escapeHtml(row.ref_range_raw)}" placeholder="e.g. 70-100" class="w-32 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"></td>
+                            <td class="px-3 py-2 text-xs text-slate-400">Re-checks on save</td>
+                            <td class="px-3 py-2 text-xs text-slate-400">Pg ${row.page || 1}</td>
+                            <td class="px-3 py-2"><button onclick="removeEditableRow(${idx})" class="text-rose-400 hover:text-rose-300 text-xs"><i class="fa-solid fa-trash"></i></button></td>
+                        </tr>`;
+                }
+
+                const needsRev = row.needs_review
+                    ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[9px] font-bold">REVIEW</span>`
+                    : '';
+                const verifiedBadge = row.verified_by_user
+                    ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">VERIFIED</span>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-slate-900/50 transition">
+                        <td class="px-5 py-3.5 font-semibold text-white">
+                            ${escapeHtml(row.test_name)} ${needsRev}${verifiedBadge}
+                            ${row.report_flag ? `<div class="text-[10px] text-slate-400 font-normal mt-0.5">Report flag: ${escapeHtml(row.report_flag)}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-3.5 font-bold text-slate-100">${escapeHtml(row.value)}</td>
+                        <td class="px-4 py-3.5 text-slate-300 text-xs">${escapeHtml(row.unit || '—')}</td>
+                        <td class="px-4 py-3.5 text-slate-300 text-xs font-mono">${escapeHtml(row.ref_range_raw || 'Not stated')}</td>
+                        <td class="px-4 py-3.5">${statusBadgeHtml(row.status)}</td>
+                        <td class="px-4 py-3.5 text-[11px] text-slate-400 whitespace-nowrap">Pg ${row.page || 1}</td>
+                        <td class="px-4 py-3.5">
+                            <button onclick="toggleExplainRow(${idx})" class="text-sky-400 hover:text-sky-300 text-xs font-semibold whitespace-nowrap">
+                                <i class="fa-solid fa-circle-info mr-1"></i>Explain
+                            </button>
+                        </td>
+                    </tr>
+                    <tr id="explain-row-${idx}" class="hidden bg-slate-950/60">
+                        <td colspan="7" class="px-6 py-3.5 text-xs text-slate-300 space-y-1.5 border-l-2 border-l-sky-500">
+                            <div><strong class="text-sky-300">${escapeHtml(exp.label || row.test_name)}:</strong> ${escapeHtml(exp.what_it_measures || 'Ask your doctor about this parameter.')}</div>
+                            <div class="text-slate-200">${escapeHtml(exp.result_context || row.status_reason || '')}</div>
+                            ${row.review_reasons?.length ? `<div class="text-orange-300">⚠ ${escapeHtml(row.review_reasons.join('; '))}</div>` : ''}
+                            <div class="text-[10px] text-slate-500 font-mono">Source line: ${escapeHtml(row.source_line || '')}</div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleExplainRow(idx) {
+            const el = document.getElementById(`explain-row-${idx}`);
+            if (el) el.classList.toggle('hidden');
+        }
+
+        function toggleEditMode() {
+            if (!currentReport?.id) return;
+            isEditMode = !isEditMode;
+            document.getElementById('btn-add-row').classList.toggle('hidden', !isEditMode);
+            document.getElementById('btn-save-edits').classList.toggle('hidden', !isEditMode);
+            document.getElementById('btn-edit-mode').innerHTML = isEditMode
+                ? '<i class="fa-solid fa-xmark mr-1"></i> Cancel Edit'
+                : '<i class="fa-solid fa-pen-to-square mr-1"></i> Verify / Edit Rows';
+            renderResultsTable();
+        }
+
+        function syncInputsToModel() {
+            document.querySelectorAll('#results-tbody input[data-idx]').forEach(inp => {
+                const idx = Number(inp.dataset.idx);
+                const field = inp.dataset.field;
+                if (currentReport.extracted[idx]) currentReport.extracted[idx][field] = inp.value;
+            });
+        }
+
+        function addEditableRow() {
+            syncInputsToModel();
+            currentReport.extracted.push({
+                row_id: currentReport.extracted.length + 1,
+                test_name: '',
+                value: '',
+                unit: '',
+                ref_range_raw: '',
+                page: 1,
+                source_line: 'Added manually during verification',
+            });
+            renderResultsTable();
+        }
+
+        function removeEditableRow(idx) {
+            syncInputsToModel();
+            currentReport.extracted.splice(idx, 1);
+            renderResultsTable();
+        }
+
+        async function saveVerifiedRows() {
+            syncInputsToModel();
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/report/${currentReport.id}/verify`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: currentReport.extracted }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Verification failed.');
+                renderReport(data.report);
+                showToast('Values verified & reference comparison updated!');
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function downloadPdfSummary() {
+            if (!currentReport?.id) return;
+            window.open(`${API_BASE}/api/analyzer/report/${currentReport.id}/pdf`, '_blank');
+        }
+
+        async function openShareModal() {
+            if (!currentReport?.id) return;
+            const sel = document.getElementById('doctor-select');
+            sel.innerHTML = '<option>Loading doctors...</option>';
+            document.getElementById('share-modal').classList.remove('hidden');
+            try {
+                const res = await fetch(`${API_BASE}/api/doctors/search?query=`);
+                const data = await res.json();
+                const docs = data.doctors || [];
+                sel.innerHTML = docs.length
+                    ? docs.map(d => `<option value="${d.id}" data-name="${escapeHtml(d.name)}">${escapeHtml(d.name)} — ${escapeHtml(d.specialization)}</option>`).join('')
+                    : `<option value="1" data-name="Dr. Robert Smith">Dr. Robert Smith — Cardiology</option>`;
+            } catch {
+                sel.innerHTML = `<option value="1" data-name="Dr. Robert Smith">Dr. Robert Smith — Cardiology</option>`;
+            }
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        async function confirmShareWithDoctor() {
+            const sel = document.getElementById('doctor-select');
+            const opt = sel.options[sel.selectedIndex];
+            const doctor_id = Number(sel.value) || 1;
+            const doctor_name = opt?.dataset?.name || 'Dr. Robert Smith';
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/report/${currentReport.id}/share`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ doctor_id, doctor_name }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Share failed.');
+                closeShareModal();
+                renderReport(data.report);
+                showToast(data.message);
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function copyRawText() {
+            const text = document.getElementById('raw-text-box').textContent;
+            navigator.clipboard?.writeText(text);
+            showToast('Raw extracted text copied!');
+        }
+
+        async function loadHistory() {
+            const container = document.getElementById('history-list');
+            container.innerHTML = '<div class="text-xs text-slate-400">Loading saved reports...</div>';
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/reports`);
+                const data = await res.json();
+                const reports = data.reports || [];
+                if (!reports.length) {
+                    container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-slate-900/50 rounded-2xl border border-slate-800">
+                        No saved report analyses yet. Upload a lab report or run one of the sample PDFs in the Analyzer tab.
+                    </div>`;
+                    return;
+                }
+                container.innerHTML = reports.map(r => {
+                    const s = r.summary || {};
+                    return `
+                        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/40 transition flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-bold text-white">${escapeHtml(r.original_filename)}</span>
+                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 font-bold">${escapeHtml(r.report_code)}</span>
+                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">${escapeHtml(r.review_status)}</span>
+                                </div>
+                                <div class="text-xs text-slate-400 mt-1">
+                                    ${escapeHtml(r.patient_name)} &bull; ${escapeHtml(r.created_at)} &bull;
+                                    <span class="text-emerald-400">${s.within_range || 0} within</span> &bull;
+                                    <span class="text-rose-400">${s.above_range || 0} above</span> &bull;
+                                    <span class="text-amber-400">${s.below_range || 0} below</span> &bull;
+                                    <span class="text-slate-300">${s.unable_to_determine || 0} unknown</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openSavedReport(${r.id})" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold">Open Analysis</button>
+                                <a href="${API_BASE}/api/analyzer/report/${r.id}/pdf" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"><i class="fa-solid fa-download"></i></a>
+                                <button onclick="deleteSavedReport(${r.id})" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold" title="Delete from history"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<div class="text-xs text-rose-400">Failed to load history: ${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        async function openSavedReport(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/report/${id}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    switchTab('analyze');
+                    renderReport(data.report);
+                }
+            } catch (err) {
+                showToast('Could not open saved report.', 'error');
+            }
+        }
+
+        async function deleteSavedReport(id) {
+            if (!confirm('Delete this saved report analysis from history?')) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/analyzer/report/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast('Report deleted from history.');
+                    loadHistory();
+                }
+            } catch (err) {
+                showToast('Delete failed.', 'error');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCapabilities();
+            document.querySelectorAll('a[data-sample-pdf]').forEach(a => { a.href = `${API_BASE}/api/analyzer/sample-pdf/${a.dataset.samplePdf}`; });
+            const params = new URLSearchParams(window.location.search);
+            const reportId = params.get('report_id');
+            const fromFile = params.get('from_file');
+            const origName = params.get('name') || fromFile;
+            const cred = params.get('credential') || localStorage.getItem('apex_patient_cred');
+            if (cred) document.getElementById('patient-cred').value = cred;
+
+            function applyAnalyzerLang(lang) {
+                const el = document.getElementById('analyzer-disclaimer-text');
+                if (!el) return;
+                if (lang === 'hi') {
+                    el.innerHTML = '<strong class="text-amber-300">AI-सहायता प्राप्त समझ, चिकित्सा निदान नहीं:</strong> यह मॉड्यूल लैब रिपोर्ट से मान निकालता है और उनकी तुलना <strong>केवल</strong> उसी रिपोर्ट पर छपी संदर्भ सीमा (reference range) से करता है। यह रोग का निदान, दवा लिखने या उपचार की सलाह नहीं देता। हमेशा योग्य डॉक्टर से परामर्श लें।';
+                } else {
+                    el.innerHTML = '<strong class="text-amber-300">AI-Assisted Understanding, Not Medical Diagnosis:</strong> This module extracts laboratory values and compares them <strong>only</strong> against the reference ranges printed on the uploaded report. It does not diagnose diseases, prescribe medicines, or recommend treatments. Always review the original report with a qualified doctor.';
+                }
+            }
+            applyAnalyzerLang(localStorage.getItem('apex_lang') === 'hi' ? 'hi' : 'en');
+            window.addEventListener('apex:lang-change', ev => applyAnalyzerLang(ev.detail.lang));
+
+            if (reportId) {
+                openSavedReport(reportId);
+            } else if (fromFile) {
+                pendingExistingFile = { stored_filename: fromFile, original_name: origName };
+                document.getElementById('existing-file-desc').textContent =
+                    `File "${origName}" was uploaded in the Patient Portal. Confirm consent to run AI extraction and reference-range checking.`;
+                document.getElementById('existing-file-banner').classList.remove('hidden');
+            }
+        });
+    </script>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+    <script src="../static/js/apex_nav.js" defer></script>
+</body>
+</html>

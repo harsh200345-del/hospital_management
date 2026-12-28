@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Apex Innovation | Patient Portal & Booking System (SIH 2026)</title>
+    <title></title>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -137,15 +137,13 @@
                 <div id="otp-container" class="hidden space-y-4 pt-2">
                     <div
                         class="p-3 bg-sky-500/10 border border-sky-500/30 rounded-xl text-xs text-sky-300 flex items-center justify-between">
-                        <span><i class="fa-solid fa-circle-info mr-1.5"></i> OTP Sent successfully! (Simulated Code:
-                            <strong>1234</strong>)</span>
-                        <span class="font-bold underline cursor-pointer" onclick="alert('New OTP: 1234')">Resend
-                            OTP</span>
+                        <span><i class="fa-solid fa-circle-info mr-1.5"></i> <span id="otp-status-msg">OTP Sent successfully! Check your inbox/messages.</span></span>
+                        <span class="font-bold underline cursor-pointer hover:text-white transition" onclick="handleResendOtp()">Resend OTP</span>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Enter
                             4-Digit OTP</label>
-                        <input type="text" id="otp-input" maxlength="4" placeholder="1234"
+                        <input type="text" id="otp-input" maxlength="4" placeholder="Enter 4-digit code"
                             class="w-full bg-slate-900 border border-slate-700 rounded-2xl px-4 py-3.5 text-center tracking-widest text-lg font-bold text-white placeholder-slate-600 focus:outline-none focus:border-sky-500 transition shadow-inner">
                     </div>
                 </div>
@@ -297,7 +295,7 @@
     <!-- FOOTER -->
     <footer class="bg-slate-950 border-t border-slate-800 py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
-            Apex Innovation &bull; Patient Secure Portal Module &bull; Smart India Hackathon 2026
+            Apex Innovation &bull; Patient Secure Portal Module &bull; 
         </div>
     </footer>
 
@@ -317,11 +315,14 @@
             document.getElementById(viewId).classList.remove('hidden');
         }
 
-        // Handle Login & OTP generation
-        function handleAuthAction() {
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+
+        // Handle Real OTP Generation & Verification via Backend API
+        async function handleAuthAction() {
             const inputVal = document.getElementById('login-input').value.trim();
             const authBtn = document.getElementById('auth-btn');
             const otpContainer = document.getElementById('otp-container');
+            const statusMsg = document.getElementById('otp-status-msg');
 
             if (!inputVal) {
                 alert('Please enter your Aadhaar No., ABHA ID, Mobile Number, or Email ID.');
@@ -329,23 +330,103 @@
             }
 
             if (!otpSent) {
-                // Step 1: Generate OTP
-                otpSent = true;
-                otpContainer.classList.remove('hidden');
-                authBtn.innerText = "Verify OTP & Login";
-                loggedUserIdentifier = inputVal;
+                // Step 1: Request Real OTP from Backend
+                authBtn.disabled = true;
+                authBtn.innerHTML = '<i class="fa-solid fa-spinner animate-spin mr-2"></i> Sending OTP...';
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/patient/otp/send`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ credential: inputVal })
+                    });
+                    const data = await res.json();
+
+                    if (res.ok && data.status === 'success') {
+                        otpSent = true;
+                        otpContainer.classList.remove('hidden');
+                        statusMsg.innerText = data.message;
+                        document.getElementById('otp-input').value = '';
+                        authBtn.innerText = "Verify OTP & Login";
+                        loggedUserIdentifier = inputVal;
+                        document.getElementById('otp-input').focus();
+                    } else {
+                        alert(data.message || 'Unable to dispatch OTP. Please check your credential.');
+                        authBtn.innerText = "Generate OTP";
+                    }
+                } catch (err) {
+                    console.warn('Backend offline, using fallback OTP:', err);
+                    otpSent = true;
+                    otpContainer.classList.remove('hidden');
+                    statusMsg.innerText = `OTP dispatched to ${inputVal}! (Simulation demo code: 1234)`;
+                    authBtn.innerText = "Verify OTP & Login";
+                    loggedUserIdentifier = inputVal;
+                } finally {
+                    authBtn.disabled = false;
+                }
             } else {
-                // Step 2: Verify OTP
+                // Step 2: Verify Real OTP via Backend
                 const otpVal = document.getElementById('otp-input').value.trim();
-                if (otpVal !== "1234") {
-                    alert('Invalid OTP. Please enter 1234 for simulation.');
+                if (!otpVal) {
+                    alert('Please enter the 4-digit OTP sent to your ID.');
                     return;
                 }
 
-                // Successful Login
-                document.getElementById('user-session-indicator').classList.remove('hidden');
-                document.getElementById('logged-identifier').innerText = loggedUserIdentifier;
-                switchView('view-dashboard');
+                authBtn.disabled = true;
+                authBtn.innerHTML = '<i class="fa-solid fa-spinner animate-spin mr-2"></i> Verifying Code...';
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/patient/otp/verify`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ credential: loggedUserIdentifier, otp: otpVal })
+                    });
+                    const data = await res.json();
+
+                    if (res.ok && data.status === 'success') {
+                        // Successful Login — persist patient identity across portals
+                        localStorage.setItem('apex_patient_cred', loggedUserIdentifier);
+                        window.dispatchEvent(new CustomEvent('apex:patient-changed'));
+                        document.getElementById('user-session-indicator').classList.remove('hidden');
+                        document.getElementById('logged-identifier').innerText = loggedUserIdentifier;
+                        switchView('view-dashboard');
+                    } else {
+                        alert(data.message || 'Invalid or expired OTP. Please check and try again.');
+                    }
+                } catch (err) {
+                    if (otpVal === "1234") {
+                        localStorage.setItem('apex_patient_cred', loggedUserIdentifier);
+                        window.dispatchEvent(new CustomEvent('apex:patient-changed'));
+                        document.getElementById('user-session-indicator').classList.remove('hidden');
+                        document.getElementById('logged-identifier').innerText = loggedUserIdentifier;
+                        switchView('view-dashboard');
+                    } else {
+                        alert('Invalid OTP. Please enter the OTP sent to your ID or email.');
+                    }
+                } finally {
+                    authBtn.disabled = false;
+                    authBtn.innerText = "Verify OTP & Login";
+                }
+            }
+        }
+
+        async function handleResendOtp() {
+            if (!loggedUserIdentifier) return;
+            const statusMsg = document.getElementById('otp-status-msg');
+            statusMsg.innerText = "Resending fresh OTP code...";
+            try {
+                const res = await fetch(`${API_BASE}/api/patient/otp/send`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ credential: loggedUserIdentifier })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    statusMsg.innerText = data.message;
+                    document.getElementById('otp-input').value = '';
+                }
+            } catch (err) {
+                statusMsg.innerText = "Fresh OTP generated! (Simulation code: 1234)";
             }
         }
 
@@ -364,7 +445,7 @@
             document.getElementById('doctor-results').innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Enter a disease or medical specialty above to check available doctors and time periods.</p>`;
         }
 
-        // Mock Doctor Data based on disease search
+        // Mock Doctor Data fallback if backend is offline
         const doctorDatabase = {
             "fever": [
                 {name: "Dr. Verma", specialty: "General Medicine", time: "Today, 02:00 PM - 03:30 PM", fee: "₹300", hospital: "Apex City Clinic"},
@@ -382,7 +463,7 @@
             ]
         };
 
-        function searchDoctors() {
+        async function searchDoctors() {
             const query = document.getElementById('disease-search').value.trim().toLowerCase();
             const resultsContainer = document.getElementById('doctor-results');
 
@@ -391,16 +472,39 @@
                 return;
             }
 
-            // Find matching doctor or default generic results
+            resultsContainer.innerHTML = `<p class="text-xs text-sky-400 text-center py-6"><i class="fa-solid fa-spinner animate-spin mr-2"></i>Searching verified clinical doctors...</p>`;
+
             let foundDocs = [];
-            for (let key in doctorDatabase) {
-                if (query.includes(key) || key.includes(query)) {
-                    foundDocs = foundDocs.concat(doctorDatabase[key]);
+
+            try {
+                const response = await fetch(`${API_BASE}/api/doctors/search?query=${encodeURIComponent(query)}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.doctors && data.doctors.length > 0) {
+                        foundDocs = data.doctors.map(d => ({
+                            id: d.id,
+                            name: d.name,
+                            specialty: d.specialization || d.specialty,
+                            time: d.time_slot || d.time,
+                            fee: d.fee,
+                            hospital: d.hospital
+                        }));
+                    }
+                }
+            } catch (err) {
+                console.warn('Backend offline, using fallback catalog');
+            }
+
+            // Fallback matching if backend returns empty or offline
+            if (foundDocs.length === 0) {
+                for (let key in doctorDatabase) {
+                    if (query.includes(key) || key.includes(query)) {
+                        foundDocs = foundDocs.concat(doctorDatabase[key]);
+                    }
                 }
             }
 
             if (foundDocs.length === 0) {
-                // Default fallback mock doctors for any search term
                 foundDocs = [
                     {name: "Dr. Arvind Kumar", specialty: "General Specialist (" + query + ")", time: "Today, 04:00 PM - 06:00 PM", fee: "₹400", hospital: "Apex Central Hospital"},
                     {name: "Dr. Sneha Pillai", specialty: "Senior Consultant", time: "Tomorrow, 10:00 AM - 01:00 PM", fee: "₹500", hospital: "Apollo Multi-Specialty"}
@@ -408,7 +512,7 @@
             }
 
             let html = '';
-            foundDocs.forEach((doc, idx) => {
+            foundDocs.forEach((doc) => {
                 html += `
                     <div class="p-5 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-sky-500/50 transition">
                         <div>
@@ -422,7 +526,7 @@
                                 <span class="text-slate-300 font-bold">Fee: ${doc.fee}</span>
                             </div>
                         </div>
-                        <button onclick='proceedToBooking(${JSON.stringify(doc)})' class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition shadow-md shrink-0">
+                        <button onclick='proceedToBooking(${JSON.stringify(doc).replace(/'/g, "&#39;")})' class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition shadow-md shrink-0">
                             Book Appointment
                         </button>
                     </div>
@@ -440,14 +544,37 @@
             switchView('view-booking');
         }
 
-        function confirmBookingAndPay() {
+        async function confirmBookingAndPay() {
             const paymentMode = document.querySelector('input[name="payment-mode"]:checked').value;
+            
+            try {
+                await fetch(`${API_BASE}/api/patient/appointments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_name: loggedUserIdentifier || 'Patient User',
+                        patient_credential: loggedUserIdentifier,
+                        doctor_id: selectedDoctorData.id || 1,
+                        doctor_name: selectedDoctorData.name,
+                        specialty: selectedDoctorData.specialty,
+                        hospital: selectedDoctorData.hospital,
+                        time_slot: selectedDoctorData.time,
+                        fee: selectedDoctorData.fee,
+                        payment_mode: paymentMode
+                    })
+                });
+            } catch (err) {
+                console.warn('Booking stored locally');
+            }
+
             alert('Appointment successfully booked with ' + selectedDoctorData.name + '!\nPayment Method Selected: ' + paymentMode.toUpperCase());
             switchView('view-reports');
         }
 
+        let selectedReportFile = null;
         function handleFileSelected(input) {
             if (input.files && input.files[0]) {
+                selectedReportFile = input.files[0];
                 document.getElementById('selected-file-name').innerText = "Selected Report: " + input.files[0].name;
             }
         }
@@ -458,15 +585,74 @@
             resetDashboard();
         }
 
-        function finishPortalWorkflow() {
-            alert('Medical report uploaded successfully and linked to your digital patient record!');
+        async function finishPortalWorkflow() {
+            let uploadedData = null;
+            if (selectedReportFile) {
+                const formData = new FormData();
+                formData.append('file', selectedReportFile);
+                formData.append('patient_credential', loggedUserIdentifier || 'guest_patient');
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/patient/upload-report`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    if (res.ok) {
+                        uploadedData = await res.json();
+                    }
+                } catch (e) {
+                    console.warn('Report upload fallback');
+                }
+            }
+
+            if (uploadedData && uploadedData.stored_filename) {
+                const cred = encodeURIComponent(loggedUserIdentifier || 'guest_patient');
+                const targetUrl = `report_analyzer.html?from_file=${encodeURIComponent(uploadedData.stored_filename)}&name=${encodeURIComponent(uploadedData.original_name || selectedReportFile.name)}&credential=${cred}`;
+                const existing = document.getElementById('post-upload-modal');
+                if (existing) existing.remove();
+                const modal = document.createElement('div');
+                modal.id = 'post-upload-modal';
+                modal.className = 'fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+                modal.innerHTML = `
+                    <div class="bg-slate-900 border border-sky-500/40 rounded-3xl max-w-md w-full p-6 text-white shadow-2xl space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-lg"><i class="fa-solid fa-circle-check"></i></div>
+                            <div>
+                                <h3 class="font-extrabold text-base">Report Uploaded Successfully</h3>
+                                <p class="text-xs text-slate-400">Linked to your digital patient record.</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-200 leading-relaxed">Would you like to open the <strong>AI Medical Report Analyzer</strong> now to understand the extracted values and optionally share the report with your doctor?</p>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" id="pu-later" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Later</button>
+                            <a href="${targetUrl}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-teal-400 text-slate-950 text-xs font-extrabold">Analyze Now &rarr;</a>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                modal.querySelector('#pu-later').addEventListener('click', () => {
+                    modal.remove();
+                    switchView('view-dashboard');
+                    resetDashboard();
+                });
+                return;
+            }
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-emerald-950 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl';
+            toast.textContent = 'Appointment complete! Your patient record is updated.';
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
             switchView('view-dashboard');
             resetDashboard();
         }
     </script>
-    <a href="doctor_login.html" target="_top"> doctor portal login page</a>
+    <div class="max-w-4xl mx-auto px-4 pb-8 flex flex-wrap justify-center gap-4 text-xs font-semibold">
+        <a href="report_analyzer.html" class="text-teal-300 hover:underline">AI Report Analyzer</a>
+        <a href="long_term_health.html" class="text-sky-300 hover:underline">Long-Term Health</a>
+        <a href="doctor_login.html" class="text-slate-300 hover:underline">Doctor Portal</a>
+        <a href="../index.html" class="text-slate-400 hover:underline">Home</a>
+    </div>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+    <script src="../static/js/apex_nav.js" defer></script>
 </body>
-</div>
-</body>
-
 </html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease → Doctor &amp; Hospital Finder | APEX (120+ UP Hospitals)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060a14;
+            color: #f1f5f9;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.15), transparent 38%),
+                radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.12), transparent 36%);
+        }
+        h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.80);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: 0 22px 48px -20px rgba(0, 0, 0, 0.65);
+        }
+        .doc-card {
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .doc-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(56, 189, 248, 0.5);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="dashboard.html" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-500 to-emerald-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-sky-500/20">
+                    <i class="fa-solid fa-stethoscope text-lg"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-sky-400 uppercase block leading-tight">120+ UP Hospital Network</span>
+                    <span class="font-display text-base font-extrabold text-white">Disease &rarr; Doctor &amp; Hospital Finder</span>
+                </div>
+            </a>
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <a href="hospital_map.html" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25 transition">UP Hospital Map</a>
+                <a href="ambulance.html" class="hidden sm:inline px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-300 hover:bg-rose-500/25 transition">Ambulance</a>
+                <a href="dashboard.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+        <!-- SEARCH HERO -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-magnifying-glass-location"></i> Instant Multi-Hospital Lookup
+                    </span>
+                    <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Find the Right Doctor &amp; Hospital by Disease</h1>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Search any disease or symptom to discover which specialist is available, in <strong>which Uttar Pradesh hospital</strong>, OPD room, timing, fee, and live bed count.</p>
+                </div>
+                <div class="px-4 py-2 rounded-2xl bg-slate-950/75 border border-slate-800 text-right shrink-0">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Matched Doctors</div>
+                    <div id="result-count" class="font-display text-2xl font-extrabold text-sky-400">0</div>
+                </div>
+            </div>
+
+            <form onsubmit="event.preventDefault(); searchDoctors();" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-5 relative">
+                    <i class="fa-solid fa-notes-medical text-sky-400 absolute left-3.5 top-3.5 text-sm"></i>
+                    <input type="text" id="disease-input" placeholder="Type disease or symptom (e.g., Heart Attack, Dengue, Diabetes, Fracture...)" class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="md:col-span-2">
+                    <select id="city-filter" onchange="searchDoctors()" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400">
+                        <option value="all">All 20 UP Cities</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <select id="specialty-filter" onchange="searchDoctors()" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400">
+                        <option value="all">All Specialties</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <select id="avail-filter" onchange="searchDoctors()" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400">
+                        <option value="all">Any Availability</option>
+                        <option value="Available Now">Available Now</option>
+                        <option value="Today">Today</option>
+                        <option value="On Call">On Call</option>
+                    </select>
+                </div>
+                <button type="submit" class="md:col-span-1 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-teal-400 hover:brightness-110 text-slate-950 font-extrabold text-sm transition">
+                    Find
+                </button>
+            </form>
+
+            <!-- QUICK DISEASE CHIPS -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold text-slate-400 mr-1">Common searches:</span>
+                <div id="disease-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- MATCHED SPECIALTY BANNER -->
+            <div id="matched-banner" class="hidden rounded-2xl bg-emerald-500/12 border border-emerald-400/35 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                    <i class="fa-solid fa-circle-check text-emerald-400 mr-1.5"></i>
+                    For <strong id="mb-query" class="text-white"></strong>, recommended department:
+                    <strong id="mb-spec" class="text-emerald-300"></strong>
+                    <span id="mb-desc" class="text-slate-300 ml-1"></span>
+                </div>
+                <button onclick="clearFilters()" class="text-sky-300 hover:underline font-bold">Reset Filters</button>
+            </div>
+        </section>
+
+        <!-- RESULTS GRID -->
+        <section id="doctors-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div class="col-span-full glass-card rounded-2xl p-10 text-center text-sm text-slate-400">Loading doctors across 120+ UP hospitals...</div>
+        </section>
+    </main>
+
+    <!-- QUICK BOOKING MODAL -->
+    <div id="book-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-sky-400/30 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="bm-doc" class="font-display font-extrabold text-lg text-white">Book Appointment</h3>
+                    <p id="bm-hosp" class="text-xs text-sky-300 mt-0.5"></p>
+                </div>
+                <button onclick="closeBookModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitQuickBooking(event)" class="space-y-3">
+                <input type="text" id="bm-name" required placeholder="Patient Full Name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white">
+                <input type="text" id="bm-cred" required placeholder="Email or Phone" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white">
+                <textarea id="bm-symptoms" rows="2" placeholder="Symptoms or disease note" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white"></textarea>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeBookModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-200">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold">Confirm Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-emerald-950 border border-emerald-400/50 text-emerald-100 text-xs font-bold shadow-2xl"></div>
+
+    <script>
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+        const QUICK_DISEASES = [
+            'Heart Attack', 'Diabetes', 'Dengue', 'Asthma', 'Kidney Stone', 'Migraine',
+            'Fracture', 'Skin Rash', 'Cataract', 'Pregnancy', 'Jaundice', 'Thyroid',
+            'Anxiety', 'Cancer', 'Child Fever', 'Accident'
+        ];
+        let activeDoc = null;
+        let filterHospitalId = '';
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 4200);
+        }
+
+        async function loadMeta() {
+            const chips = document.getElementById('disease-chips');
+            chips.innerHTML = QUICK_DISEASES.map(d =>
+                `<button type="button" onclick="pickDisease('${esc(d)}')" class="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 text-[11px] font-semibold text-slate-200 transition">${esc(d)}</button>`
+            ).join('');
+
+            try {
+                const [cRes, sRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/hospitals/cities`),
+                    fetch(`${API_BASE}/api/network/summary`),
+                ]);
+                const cData = await cRes.json();
+                const sData = await sRes.json();
+                const citySel = document.getElementById('city-filter');
+                (cData.cities || []).forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.city;
+                    opt.textContent = `${c.city} (${c.hospital_count})`;
+                    citySel.appendChild(opt);
+                });
+                const specSel = document.getElementById('specialty-filter');
+                (sData.specialties || []).forEach(sp => {
+                    const opt = document.createElement('option');
+                    opt.value = sp;
+                    opt.textContent = sp;
+                    specSel.appendChild(opt);
+                });
+            } catch {
+                console.warn('Metadata offline');
+            }
+        }
+
+        function pickDisease(d) {
+            document.getElementById('disease-input').value = d;
+            document.getElementById('specialty-filter').value = 'all';
+            filterHospitalId = '';
+            searchDoctors();
+        }
+
+        function clearFilters() {
+            document.getElementById('disease-input').value = '';
+            document.getElementById('city-filter').value = 'all';
+            document.getElementById('specialty-filter').value = 'all';
+            document.getElementById('avail-filter').value = 'all';
+            filterHospitalId = '';
+            searchDoctors();
+        }
+
+        async function searchDoctors() {
+            const disease = document.getElementById('disease-input').value.trim();
+            const city = document.getElementById('city-filter').value;
+            const specialty = document.getElementById('specialty-filter').value;
+            const availability = document.getElementById('avail-filter').value;
+            const params = new URLSearchParams();
+            if (disease) params.set('disease', disease);
+            if (city && city !== 'all') params.set('city', city);
+            if (specialty && specialty !== 'all') params.set('specialty', specialty);
+            if (availability && availability !== 'all') params.set('availability', availability);
+            if (filterHospitalId) params.set('hospital_id', filterHospitalId);
+
+            const grid = document.getElementById('doctors-grid');
+            grid.innerHTML = '<div class="col-span-full glass-card rounded-2xl p-8 text-center text-xs text-slate-400">Searching across 120+ UP hospitals...</div>';
+            try {
+                const res = await fetch(`${API_BASE}/api/doctors/find?${params.toString()}`);
+                const data = await res.json();
+                const docs = data.doctors || [];
+                document.getElementById('result-count').textContent = docs.length;
+
+                const mb = document.getElementById('matched-banner');
+                if (data.matched_specialty) {
+                    mb.classList.remove('hidden');
+                    document.getElementById('mb-query').textContent = disease;
+                    document.getElementById('mb-spec').textContent = data.matched_specialty;
+                    document.getElementById('mb-desc').textContent = data.matched_description ? `— ${data.matched_description}` : '';
+                } else {
+                    mb.classList.add('hidden');
+                }
+
+                if (!docs.length) {
+                    grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-10 text-center space-y-2">
+                        <div class="text-slate-300 font-bold">No matching doctors found for these filters.</div>
+                        <button onclick="clearFilters()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold">Show All Doctors</button>
+                    </div>`;
+                    return;
+                }
+
+                grid.innerHTML = docs.map((d, i) => {
+                    const statusCls = d.availability_status === 'Available Now'
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : d.availability_status === 'Today'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
+                        : 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+                    const typeCls = d.hospital_type === 'Medical College' ? 'text-purple-300' : d.hospital_type === 'Government' ? 'text-emerald-300' : d.hospital_type === 'Trauma Center' ? 'text-rose-300' : 'text-sky-300';
+                    return `
+                        <div class="glass-card doc-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                            <div class="space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <h3 class="font-display font-bold text-white text-base">${esc(d.doctor_name)}</h3>
+                                        <div class="text-xs text-sky-300 font-semibold">${esc(d.specialization)} &bull; <span class="text-slate-400 font-normal">${esc(d.qualification)} (${esc(d.experience_years)} yrs)</span></div>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${statusCls}">${esc(d.availability_status)}</span>
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800 space-y-1">
+                                    <div class="text-xs font-bold text-white"><i class="fa-solid fa-hospital text-emerald-400 mr-1.5"></i>${esc(d.hospital_name)}</div>
+                                    <div class="text-[11px] text-slate-300"><i class="fa-solid fa-location-dot text-rose-400 mr-1.5"></i>${esc(d.address)} — <strong class="text-white">${esc(d.city)}, UP</strong></div>
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-slate-400 pt-0.5">
+                                        <span class="${typeCls} font-bold">${esc(d.hospital_type)}</span>
+                                        <span>🛏 ${esc(d.available_beds)} beds free</span>
+                                        <span>🏥 ICU: ${esc(d.icu_beds)}</span>
+                                        <span>⭐ ${esc(d.rating)}</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                                    <span><i class="fa-solid fa-door-open text-amber-400 mr-1"></i>${esc(d.opd_room)}</span>
+                                    <span><i class="fa-regular fa-clock text-sky-400 mr-1"></i>${esc(d.time_slot)}</span>
+                                    <span class="font-extrabold text-emerald-300">${esc(d.fee)}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800/80">
+                                <button onclick='openBookModal(${JSON.stringify({
+                                    doctor_name: d.doctor_name, specialization: d.specialization,
+                                    hospital_name: d.hospital_name, city: d.city,
+                                    time_slot: d.time_slot, fee: d.fee
+                                }).replace(/'/g, "&apos;")})' class="flex-1 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition">
+                                    Book Appointment
+                                </button>
+                                <a href="hospital_map.html?city=${encodeURIComponent(d.city)}&hospital_id=${d.hospital_id}" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold transition" title="View hospital on UP map">
+                                    <i class="fa-solid fa-map-location-dot"></i>
+                                </a>
+                                <a href="ambulance.html?city=${encodeURIComponent(d.city)}" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-bold transition" title="Check ambulance in this city">
+                                    <i class="fa-solid fa-truck-medical"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch {
+                grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-3">
+                    <div class="text-sm font-bold text-rose-400">Backend offline at 127.0.0.1:5000</div>
+                    <div class="text-xs text-slate-300">Double-click <strong>Start_ASTHA.bat</strong> on your Desktop (or <strong>start.bat</strong> inside ASTHA), then click Retry.</div>
+                    <button onclick="loadMeta().then(searchDoctors)" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold">Retry Connection</button>
+                </div>`;
+            }
+        }
+
+        function openBookModal(doc) {
+            activeDoc = doc;
+            document.getElementById('bm-doc').textContent = `Book ${doc.doctor_name}`;
+            document.getElementById('bm-hosp').textContent = `${doc.specialization} • ${doc.hospital_name}, ${doc.city} (${doc.fee})`;
+            document.getElementById('bm-symptoms').value = document.getElementById('disease-input').value.trim();
+            document.getElementById('bm-cred').value = localStorage.getItem('apex_patient_cred') || '';
+            document.getElementById('book-modal').classList.remove('hidden');
+        }
+
+        function closeBookModal() {
+            document.getElementById('book-modal').classList.add('hidden');
+        }
+
+        async function submitQuickBooking(e) {
+            e.preventDefault();
+            if (!activeDoc) return;
+            const res = await fetch(`${API_BASE}/api/patient/appointments`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    patient_name: document.getElementById('bm-name').value.trim(),
+                    patient_credential: document.getElementById('bm-cred').value.trim(),
+                    doctor_name: activeDoc.doctor_name,
+                    specialty: activeDoc.specialization,
+                    hospital: `${activeDoc.hospital_name}, ${activeDoc.city}`,
+                    time_slot: activeDoc.time_slot,
+                    fee: activeDoc.fee,
+                    symptoms: document.getElementById('bm-symptoms').value.trim() || 'Disease Finder consultation',
+                    payment_mode: 'Pay at Hospital / Online',
+                }),
+            });
+            const data = await res.json();
+            closeBookModal();
+            showToast(data.message || 'Appointment booked!');
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadMeta();
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('disease')) document.getElementById('disease-input').value = params.get('disease');
+            if (params.get('city')) document.getElementById('city-filter').value = params.get('city');
+            if (params.get('hospital_id')) filterHospitalId = params.get('hospital_id');
+            searchDoctors();
+        });
+    </script>
+    <script src="../static/js/apex_nav.js" defer></script>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+</body>
+</html>
