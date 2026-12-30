@@ -21,6 +21,8 @@
         if (p.includes('doctor_finder')) return 'doctor_finder';
         if (p.includes('ambulance')) return 'ambulance';
         if (p.includes('hospital_map')) return 'hospital_map';
+        if (p.includes('patient_expenses')) return 'patient_expenses';
+        if (p.includes('insurance_cards')) return 'insurance_cards';
         if (p.includes('report_analyzer')) return 'report_analyzer';
         if (p.includes('pathology')) return 'pathology';
         if (p.includes('doctor_login')) return 'doctor_login';

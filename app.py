@@ -49,6 +49,18 @@ from modules.up_network import (
     DISEASE_SPECIALTY_MAP,
     SPECIALTIES,
 )
+from modules.india_network import init_india_network_schema_and_seed
+from modules.expenses import (
+    init_expenses_schema_and_seed,
+    collect_unified_expenses,
+    generate_expenses_pdf_bytes,
+)
+from modules.insurance import (
+    init_insurance_schema_and_seed,
+    check_cashless_eligibility,
+    generate_ecard_pdf_bytes,
+    CARD_TEMPLATES,
+)
 
 # Redirect stdout/stderr to server.log when running windowless (e.g., pythonw.exe)
 if sys.stdout is None or sys.stderr is None:
@@ -646,6 +658,15 @@ def init_db():
 
     # Initialize & seed scalable 120+ UP hospital network (doctors, ambulances, private vehicles)
     init_up_network_schema_and_seed(conn)
+
+    # Expand network across ALL India (22 additional States/UTs, 25 flagship cities, 75 hospitals)
+    init_india_network_schema_and_seed(conn)
+
+    # Initialize Patient Total Expenses & Billing table
+    init_expenses_schema_and_seed(conn)
+
+    # Initialize Health Insurance / E-Card table (Govt & Private)
+    init_insurance_schema_and_seed(conn)
 
     conn.commit()
     conn.close()
@@ -2615,11 +2636,11 @@ def _serialize_hospital(row):
 
 @app.route('/api/network/summary', methods=['GET'])
 def network_summary():
-    """Returns live metrics across the 100+ UP hospital network."""
+    """Returns live metrics across the All-India hospital network (195+ hospitals across 23 states/UTs)."""
     conn = get_db()
     cur = conn.cursor()
 
-    cur.execute('SELECT COUNT(*) AS c, COUNT(DISTINCT city) AS cities, COALESCE(SUM(total_beds),0) AS total_beds, COALESCE(SUM(available_beds),0) AS avail_beds, COALESCE(SUM(icu_beds),0) AS icu_beds FROM hospitals')
+    cur.execute('SELECT COUNT(*) AS c, COUNT(DISTINCT state) AS states, COUNT(DISTINCT city) AS cities, COALESCE(SUM(total_beds),0) AS total_beds, COALESCE(SUM(available_beds),0) AS avail_beds, COALESCE(SUM(icu_beds),0) AS icu_beds FROM hospitals')
     h_stats = cur.fetchone()
 
     cur.execute('SELECT COUNT(*) AS total, SUM(CASE WHEN availability_status = "Available Now" THEN 1 ELSE 0 END) AS now_avail FROM hospital_doctors')
@@ -2635,9 +2656,17 @@ def network_summary():
     disp_cnt = cur.fetchone()['c']
 
     cur.execute('''
-        SELECT city, COUNT(*) AS hospital_count, SUM(available_beds) AS available_beds
+        SELECT state, COUNT(*) AS hospital_count, SUM(available_beds) AS available_beds
         FROM hospitals
-        GROUP BY city
+        GROUP BY state
+        ORDER BY hospital_count DESC, state ASC
+    ''')
+    by_state = [dict(r) for r in cur.fetchall()]
+
+    cur.execute('''
+        SELECT city, state, COUNT(*) AS hospital_count, SUM(available_beds) AS available_beds
+        FROM hospitals
+        GROUP BY city, state
         ORDER BY hospital_count DESC, city ASC
     ''')
     by_city = [dict(r) for r in cur.fetchall()]
@@ -2646,6 +2675,7 @@ def network_summary():
     return jsonify({
         'status': 'success',
         'total_hospitals': h_stats['c'],
+        'states_count': h_stats['states'],
         'cities_count': h_stats['cities'],
         'total_beds': h_stats['total_beds'],
         'available_beds': h_stats['avail_beds'],
@@ -2657,6 +2687,7 @@ def network_summary():
         'total_private_vehicles': p_stats['total'],
         'private_vehicles_available': p_stats['avail'] or 0,
         'total_dispatches': disp_cnt,
+        'by_state': by_state,
         'by_city': by_city,
         'specialties': SPECIALTIES,
         'sample_diseases': [
@@ -2667,21 +2698,48 @@ def network_summary():
     })
 
 
-@app.route('/api/hospitals/cities', methods=['GET'])
-def hospitals_cities():
-    """Returns UP cities with hospital, bed, ambulance, and private vehicle counts."""
+@app.route('/api/hospitals/states', methods=['GET'])
+def hospitals_states():
+    """Returns Indian States/UTs with hospital, city, bed, ambulance, and private vehicle counts."""
     conn = get_db()
     cur = conn.cursor()
     cur.execute('''
-        SELECT h.city, h.district,
+        SELECT h.state,
+               COUNT(DISTINCT h.id) AS hospital_count,
+               COUNT(DISTINCT h.city) AS city_count,
+               SUM(h.available_beds) AS available_beds,
+               (SELECT COUNT(*) FROM ambulances a WHERE a.state = h.state AND a.status = 'Available') AS available_ambulances,
+               (SELECT COUNT(*) FROM private_vehicles p WHERE p.state = h.state AND p.status = 'Available') AS available_private_vehicles
+        FROM hospitals h
+        GROUP BY h.state
+        ORDER BY h.state ASC
+    ''')
+    states = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return jsonify({'status': 'success', 'states': states})
+
+
+@app.route('/api/hospitals/cities', methods=['GET'])
+def hospitals_cities():
+    """Returns Indian cities (optionally filtered by ?state=) with hospital, bed, ambulance, and private vehicle counts."""
+    state = (request.args.get('state') or '').strip()
+    conn = get_db()
+    cur = conn.cursor()
+    sql = '''
+        SELECT h.city, h.state, h.district,
                COUNT(DISTINCT h.id) AS hospital_count,
                SUM(h.available_beds) AS available_beds,
                (SELECT COUNT(*) FROM ambulances a WHERE a.city = h.city AND a.status = 'Available') AS available_ambulances,
                (SELECT COUNT(*) FROM private_vehicles p WHERE p.city = h.city AND p.status = 'Available') AS available_private_vehicles
         FROM hospitals h
-        GROUP BY h.city, h.district
-        ORDER BY h.city ASC
-    ''')
+        WHERE 1=1
+    '''
+    params = []
+    if state and state.lower() != 'all':
+        sql += ' AND lower(h.state) = ?'
+        params.append(state.lower())
+    sql += ' GROUP BY h.city, h.state, h.district ORDER BY h.city ASC'
+    cur.execute(sql, params)
     cities = [dict(r) for r in cur.fetchall()]
     conn.close()
     return jsonify({'status': 'success', 'cities': cities})
@@ -2696,10 +2754,11 @@ def hospitals_collection():
         data = request.get_json(silent=True) or {}
         name = (data.get('name') or '').strip()
         city = (data.get('city') or '').strip()
+        state = (data.get('state') or 'Uttar Pradesh').strip()
         if not name or not city:
             conn.close()
             return jsonify({'status': 'error', 'message': 'Hospital name and city are required.'}), 400
-        hcode = f"UP-H{random.randint(200, 9999)}"
+        hcode = f"IN-H{random.randint(1000, 99999)}"
         specs = data.get('specialties') or ['General Medicine', 'Emergency & Trauma']
         if isinstance(specs, str):
             specs = [s.strip() for s in specs.split(',') if s.strip()]
@@ -2708,9 +2767,9 @@ def hospitals_collection():
                 hospital_code, name, city, district, state, hospital_type,
                 address, latitude, longitude, phone, emergency_24x7,
                 total_beds, available_beds, icu_beds, specialties_json, rating
-            ) VALUES (?, ?, ?, ?, 'Uttar Pradesh', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
-            hcode, name, city, data.get('district') or city,
+            hcode, name, city, data.get('district') or city, state,
             data.get('hospital_type') or 'Private',
             data.get('address') or f'Main Road, {city}',
             float(data.get('latitude') or 26.8467),
@@ -2728,13 +2787,14 @@ def hospitals_collection():
         cur.execute('SELECT * FROM hospitals WHERE id = ?', (new_id,))
         created = _serialize_hospital(cur.fetchone())
         conn.close()
-        return jsonify({'status': 'success', 'message': f'Hospital "{name}" added to the UP network!', 'hospital': created})
+        return jsonify({'status': 'success', 'message': f'Hospital "{name}" ({state}) added to the All-India network!', 'hospital': created})
 
+    state = (request.args.get('state') or '').strip()
     city = (request.args.get('city') or '').strip()
     htype = (request.args.get('type') or '').strip()
     specialty = (request.args.get('specialty') or '').strip().lower()
     q = (request.args.get('q') or '').strip().lower()
-    limit = min(int(request.args.get('limit') or 500), 2000)
+    limit = min(int(request.args.get('limit') or 1000), 3000)
 
     sql = '''
         SELECT h.*,
@@ -2744,6 +2804,9 @@ def hospitals_collection():
         WHERE 1=1
     '''
     params = []
+    if state and state.lower() != 'all':
+        sql += ' AND lower(h.state) = ?'
+        params.append(state.lower())
     if city and city.lower() != 'all':
         sql += ' AND lower(h.city) = ?'
         params.append(city.lower())
@@ -2754,10 +2817,10 @@ def hospitals_collection():
         sql += ' AND lower(h.specialties_json) LIKE ?'
         params.append(f'%{specialty}%')
     if q:
-        sql += ' AND (lower(h.name) LIKE ? OR lower(h.city) LIKE ? OR lower(h.address) LIKE ? OR lower(h.specialties_json) LIKE ?)'
-        params.extend([f'%{q}%', f'%{q}%', f'%{q}%', f'%{q}%'])
+        sql += ' AND (lower(h.name) LIKE ? OR lower(h.city) LIKE ? OR lower(h.state) LIKE ? OR lower(h.address) LIKE ? OR lower(h.specialties_json) LIKE ?)'
+        params.extend([f'%{q}%', f'%{q}%', f'%{q}%', f'%{q}%', f'%{q}%'])
 
-    sql += ' ORDER BY h.city ASC, h.name ASC LIMIT ?'
+    sql += ' ORDER BY h.state ASC, h.city ASC, h.name ASC LIMIT ?'
     params.append(limit)
     cur.execute(sql, params)
     hospitals = [_serialize_hospital(r) for r in cur.fetchall()]
@@ -2786,10 +2849,11 @@ def hospital_detail(hospital_id):
 @app.route('/api/doctors/find', methods=['GET'])
 def find_doctors_by_disease():
     """
-    Disease -> Doctor -> Hospital Finder across 120+ UP hospitals.
-    Query params: disease, city, specialty, availability, hospital_id, q
+    Disease -> Doctor -> Hospital Finder across ALL India (195+ hospitals, 23 states/UTs).
+    Query params: disease, state, city, specialty, availability, hospital_id, q
     """
     disease = (request.args.get('disease') or '').strip()
+    state = (request.args.get('state') or '').strip()
     city = (request.args.get('city') or '').strip()
     specialty = (request.args.get('specialty') or '').strip()
     availability = (request.args.get('availability') or '').strip()
@@ -2801,7 +2865,7 @@ def find_doctors_by_disease():
 
     sql = '''
         SELECT hd.*,
-               h.hospital_code, h.name AS hospital_name, h.city, h.district,
+               h.hospital_code, h.name AS hospital_name, h.city, h.state, h.district,
                h.hospital_type, h.address, h.latitude, h.longitude,
                h.phone AS hospital_phone, h.available_beds, h.icu_beds,
                h.emergency_24x7, h.rating AS hospital_rating
@@ -2814,6 +2878,9 @@ def find_doctors_by_disease():
     if hospital_id:
         sql += ' AND h.id = ?'
         params.append(int(hospital_id))
+    if state and state.lower() != 'all':
+        sql += ' AND lower(h.state) = ?'
+        params.append(state.lower())
     if city and city.lower() != 'all':
         sql += ' AND lower(h.city) = ?'
         params.append(city.lower())
@@ -2862,15 +2929,19 @@ def find_doctors_by_disease():
 @app.route('/api/ambulances', methods=['GET'])
 def list_ambulances():
     """
-    Lists ambulances by UP city & type. Automatically returns private vehicle fallback
+    Lists ambulances across ALL India by state, city & type. Automatically returns private vehicle fallback
     list whenever 0 ambulances are Available for the selected filters.
     """
+    state = (request.args.get('state') or '').strip()
     city = (request.args.get('city') or '').strip()
     atype = (request.args.get('type') or '').strip()
     status_filter = (request.args.get('status') or '').strip()
 
     sql = 'SELECT * FROM ambulances WHERE 1=1'
     params = []
+    if state and state.lower() != 'all':
+        sql += ' AND lower(state) = ?'
+        params.append(state.lower())
     if city and city.lower() != 'all':
         sql += ' AND lower(city) = ?'
         params.append(city.lower())
@@ -2893,6 +2964,9 @@ def list_ambulances():
     if fallback_triggered:
         pv_sql = "SELECT * FROM private_vehicles WHERE status = 'Available'"
         pv_params = []
+        if state and state.lower() != 'all':
+            pv_sql += ' AND lower(state) = ?'
+            pv_params.append(state.lower())
         if city and city.lower() != 'all':
             pv_sql += ' AND lower(city) = ?'
             pv_params.append(city.lower())
@@ -2941,12 +3015,16 @@ def simulate_ambulances_busy():
 
 @app.route('/api/private-vehicles', methods=['GET'])
 def list_private_vehicles():
+    state = (request.args.get('state') or '').strip()
     city = (request.args.get('city') or '').strip()
     vtype = (request.args.get('type') or '').strip()
     oxygen_only = str(request.args.get('oxygen_only', 'false')).lower() in ('true', '1', 'yes')
 
     sql = 'SELECT * FROM private_vehicles WHERE 1=1'
     params = []
+    if state and state.lower() != 'all':
+        sql += ' AND lower(state) = ?'
+        params.append(state.lower())
     if city and city.lower() != 'all':
         sql += ' AND lower(city) = ?'
         params.append(city.lower())
@@ -3037,6 +3115,259 @@ def list_dispatch_requests():
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return jsonify({'status': 'success', 'requests': rows})
+
+
+# ===========================================================================
+# 13. PATIENT TOTAL EXPENSES & UNIFIED BILLING PORTAL
+# ===========================================================================
+@app.route('/api/expenses', methods=['GET', 'POST'])
+def patient_expenses_endpoint():
+    conn = get_db()
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        patient_name = (data.get('patient_name') or '').strip()
+        description = (data.get('description') or '').strip()
+        category = (data.get('category') or 'Other').strip()
+        try:
+            amount = float(data.get('amount') or 0)
+        except Exception:
+            amount = 0.0
+        if not patient_name or not description or amount < 0:
+            conn.close()
+            return jsonify({'status': 'error', 'message': 'Patient name, description, and valid amount are required.'}), 400
+        exp_code = f"EXP-{random.randint(10000, 99999)}"
+        now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        cur = conn.cursor()
+        cur.execute('''
+            INSERT INTO patient_expenses (
+                expense_code, patient_name, patient_credential, category,
+                description, hospital_or_provider, amount, payment_mode,
+                payment_status, expense_date, notes, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            exp_code,
+            patient_name,
+            (data.get('patient_credential') or 'guest_patient').strip(),
+            category,
+            description,
+            (data.get('hospital_or_provider') or 'Hospital').strip(),
+            amount,
+            (data.get('payment_mode') or 'UPI / Online').strip(),
+            (data.get('payment_status') or 'Pending').strip(),
+            (data.get('expense_date') or datetime.date.today().strftime('%Y-%m-%d')).strip(),
+            (data.get('notes') or '').strip(),
+            now_str,
+        ))
+        new_id = cur.lastrowid
+        conn.commit()
+        cur.execute('SELECT * FROM patient_expenses WHERE id = ?', (new_id,))
+        created = dict(cur.fetchone())
+        conn.close()
+        return jsonify({'status': 'success', 'message': f'Expense {exp_code} (₹{amount:,.2f}) added!', 'expense': created})
+
+    patient_filter = request.args.get('patient', '')
+    category_filter = request.args.get('category', '')
+    status_filter = request.args.get('status', '')
+    payload = collect_unified_expenses(conn, patient_filter, category_filter, status_filter)
+    conn.close()
+    return jsonify({'status': 'success', **payload})
+
+
+@app.route('/api/expenses/<int:expense_id>', methods=['PUT', 'DELETE'])
+def patient_expense_item_action(expense_id):
+    conn = get_db()
+    cur = conn.cursor()
+    if request.method == 'DELETE':
+        cur.execute('DELETE FROM patient_expenses WHERE id = ?', (expense_id,))
+        conn.commit()
+        deleted = cur.rowcount
+        conn.close()
+        if not deleted:
+            return jsonify({'status': 'error', 'message': 'Expense not found.'}), 404
+        return jsonify({'status': 'success', 'message': 'Custom expense deleted.'})
+
+    data = request.get_json(silent=True) or {}
+    new_status = data.get('payment_status', 'Paid')
+    cur.execute('UPDATE patient_expenses SET payment_status = ? WHERE id = ?', (new_status, expense_id))
+    conn.commit()
+    updated = cur.rowcount
+    conn.close()
+    if not updated:
+        return jsonify({'status': 'error', 'message': 'Expense not found.'}), 404
+    return jsonify({'status': 'success', 'message': f'Marked as {new_status}.'})
+
+
+@app.route('/api/expenses/pdf', methods=['GET'])
+def download_expenses_pdf():
+    patient_filter = request.args.get('patient', '')
+    category_filter = request.args.get('category', '')
+    status_filter = request.args.get('status', '')
+    conn = get_db()
+    payload = collect_unified_expenses(conn, patient_filter, category_filter, status_filter)
+    conn.close()
+    label = patient_filter if (patient_filter and patient_filter.lower() != 'all') else 'All Patients'
+    try:
+        pdf_bytes = generate_expenses_pdf_bytes(payload, patient_label=label)
+    except Exception as exc:
+        return jsonify({'status': 'error', 'message': str(exc)}), 500
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': 'attachment; filename="ASTHA_Patient_Expenses_Statement.pdf"'},
+    )
+
+
+# ===========================================================================
+# 14. HEALTH INSURANCE CARD / DIGITAL E-CARD PORTAL (GOVT JOB + PRIVATE)
+# ===========================================================================
+@app.route('/api/insurance/templates', methods=['GET'])
+def insurance_templates():
+    return jsonify({'status': 'success', 'templates': CARD_TEMPLATES})
+
+
+@app.route('/api/insurance/cards', methods=['GET', 'POST'])
+def insurance_cards_endpoint():
+    conn = get_db()
+    cur = conn.cursor()
+
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        holder_name = (data.get('holder_name') or '').strip()
+        policy_no = (data.get('policy_or_card_no') or '').strip()
+        scheme_code = (data.get('scheme_code') or 'PRIVATE').strip().upper()
+        tpl = CARD_TEMPLATES.get(scheme_code, CARD_TEMPLATES['PRIVATE'])
+
+        if not holder_name or not policy_no:
+            conn.close()
+            return jsonify({'status': 'error', 'message': 'Card holder name and policy/card number are required.'}), 400
+
+        is_primary = 1 if data.get('is_primary') else 0
+        if is_primary:
+            cur.execute('UPDATE insurance_cards SET is_primary = 0')
+
+        card_code = f"ECARD-{scheme_code}-{random.randint(1000, 9999)}"
+        now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        cur.execute('''
+            INSERT INTO insurance_cards (
+                card_code, patient_credential, holder_name, category, scheme_code,
+                scheme_name, policy_or_card_no, insurer_or_dept, tpa_name, abha_id,
+                employee_id, ward_entitlement, coverage_amount, blood_group,
+                valid_from, valid_till, helpline, family_members, cashless_status,
+                is_primary, attachment_url, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Verified Cashless', ?, '', ?)
+        ''', (
+            card_code,
+            (data.get('patient_credential') or 'guest_patient').strip(),
+            holder_name,
+            (data.get('category') or tpl['category']).strip(),
+            scheme_code,
+            (data.get('scheme_name') or tpl['scheme_name']).strip(),
+            policy_no,
+            (data.get('insurer_or_dept') or tpl['insurer_or_dept']).strip(),
+            (data.get('tpa_name') or tpl['tpa_name']).strip(),
+            (data.get('abha_id') or '').strip(),
+            (data.get('employee_id') or '').strip(),
+            (data.get('ward_entitlement') or tpl['ward_entitlement']).strip(),
+            float(data.get('coverage_amount') or tpl['coverage_amount']),
+            (data.get('blood_group') or '').strip(),
+            (data.get('valid_from') or '').strip(),
+            (data.get('valid_till') or '').strip(),
+            (data.get('helpline') or tpl['helpline']).strip(),
+            (data.get('family_members') or 'Self').strip(),
+            is_primary,
+            now_str,
+        ))
+        new_id = cur.lastrowid
+        conn.commit()
+        cur.execute('SELECT * FROM insurance_cards WHERE id = ?', (new_id,))
+        created = dict(cur.fetchone())
+        conn.close()
+        return jsonify({'status': 'success', 'message': f'Health E-Card {card_code} saved and ready for hospital desk!', 'card': created})
+
+    category = (request.args.get('category') or '').strip()
+    sql = 'SELECT * FROM insurance_cards WHERE 1=1'
+    params = []
+    if category and category.lower() != 'all':
+        sql += ' AND lower(category) = ?'
+        params.append(category.lower())
+    sql += ' ORDER BY is_primary DESC, id DESC'
+    cur.execute(sql, params)
+    cards = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return jsonify({'status': 'success', 'count': len(cards), 'cards': cards})
+
+
+@app.route('/api/insurance/card/<int:card_id>', methods=['PUT', 'DELETE'])
+def insurance_card_action(card_id):
+    conn = get_db()
+    cur = conn.cursor()
+    if request.method == 'DELETE':
+        cur.execute('DELETE FROM insurance_cards WHERE id = ?', (card_id,))
+        conn.commit()
+        deleted = cur.rowcount
+        conn.close()
+        if not deleted:
+            return jsonify({'status': 'error', 'message': 'Card not found.'}), 404
+        return jsonify({'status': 'success', 'message': 'Health E-Card removed.'})
+
+    data = request.get_json(silent=True) or {}
+    if data.get('set_primary'):
+        cur.execute('UPDATE insurance_cards SET is_primary = 0')
+        cur.execute('UPDATE insurance_cards SET is_primary = 1 WHERE id = ?', (card_id,))
+        conn.commit()
+        conn.close()
+        return jsonify({'status': 'success', 'message': 'Marked as Primary Hospital E-Card!'})
+    conn.close()
+    return jsonify({'status': 'success', 'message': 'Updated.'})
+
+
+@app.route('/api/insurance/card/<int:card_id>/pdf', methods=['GET'])
+def download_insurance_ecard_pdf(card_id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute('SELECT * FROM insurance_cards WHERE id = ?', (card_id,))
+    row = cur.fetchone()
+    conn.close()
+    if not row:
+        return jsonify({'status': 'error', 'message': 'Card not found.'}), 404
+    card = dict(row)
+    try:
+        pdf_bytes = generate_ecard_pdf_bytes(card)
+    except Exception as exc:
+        return jsonify({'status': 'error', 'message': str(exc)}), 500
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename="{card["card_code"]}_Health_ECard.pdf"'},
+    )
+
+
+@app.route('/api/insurance/cashless-check', methods=['GET'])
+def insurance_cashless_check():
+    card_id = request.args.get('card_id')
+    hospital_id = request.args.get('hospital_id')
+    if not card_id or not hospital_id:
+        return jsonify({'status': 'error', 'message': 'card_id and hospital_id are required.'}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute('SELECT * FROM insurance_cards WHERE id = ?', (int(card_id),))
+    crow = cur.fetchone()
+    cur.execute('SELECT * FROM hospitals WHERE id = ?', (int(hospital_id),))
+    hrow = cur.fetchone()
+    conn.close()
+    if not crow or not hrow:
+        return jsonify({'status': 'error', 'message': 'Card or hospital not found.'}), 404
+    result = check_cashless_eligibility(crow['category'], crow['scheme_code'], hrow['hospital_type'])
+    return jsonify({
+        'status': 'success',
+        'card_code': crow['card_code'],
+        'scheme_name': crow['scheme_name'],
+        'hospital_name': hrow['name'],
+        'hospital_city': hrow['city'],
+        'hospital_state': hrow['state'],
+        'hospital_type': hrow['hospital_type'],
+        **result,
+    })
 
 
 @app.route('/api/health', methods=['GET'])

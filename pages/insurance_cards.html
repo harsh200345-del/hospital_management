@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Insurance Card / E-Card Portal | ASTHA (Govt &amp; Private)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060a14;
+            color: #f1f5f9;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.16), transparent 38%),
+                radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.13), transparent 36%);
+        }
+        h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.80);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 22px 48px -20px rgba(0, 0, 0, 0.65);
+        }
+        .ecard-visual {
+            position: relative;
+            overflow: hidden;
+            border-radius: 22px;
+            box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.75);
+        }
+        .ecard-visual::after {
+            content: '';
+            position: absolute;
+            top: -50%; right: -25%;
+            width: 240px; height: 240px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+        @media print {
+            #apex-unified-bar, #apex-ai-launcher, #apex-ai-panel, .no-print { display: none !important; }
+            body { background: #fff !important; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="dashboard.html" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-emerald-400 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-500/25">
+                    <i class="fa-solid fa-id-card-clip text-lg"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-indigo-300 uppercase block leading-tight">Cashless Hospital Desk</span>
+                    <span class="font-display text-base font-extrabold text-white">Health Insurance E-Card Portal</span>
+                </div>
+            </a>
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <button onclick="openAddCardModal('CGHS')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:brightness-110 text-white font-extrabold transition">
+                    <i class="fa-solid fa-plus mr-1"></i> Add E-Card
+                </button>
+                <a href="patient_expenses.html" class="hidden sm:inline px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300">Expenses</a>
+                <a href="dashboard.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">Dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+        <!-- HERO + QUICK SCHEME TEMPLATES -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 space-y-5 no-print">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[10px] font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-shield-heart"></i> Government Job &amp; Private Insurance Supported
+                    </span>
+                    <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Digital Health Insurance Card (E-Card)</h1>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl">Store, display, and download printable hospital-ready cashless E-Cards for <strong>Government Jobs</strong> (CGHS, State Govt, ECHS Defence, ESIC, Ayushman PM-JAY) and <strong>Private Health Insurance</strong> (Star Health, HDFC ERGO, ICICI Lombard, Care, Niva Bupa, etc.).</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold">
+                    <button onclick="filterCategory('all')" id="flt-all" class="px-3.5 py-2 rounded-xl bg-indigo-500 text-white">All Cards</button>
+                    <button onclick="filterCategory('Government Job')" id="flt-gov" class="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700">Govt Job</button>
+                    <button onclick="filterCategory('Private Insurance')" id="flt-pvt" class="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700">Private</button>
+                </div>
+            </div>
+
+            <!-- 1-CLICK QUICK TEMPLATES -->
+            <div class="pt-3 border-t border-slate-800/80">
+                <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">Quick-Add Card Scheme:</div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="openAddCardModal('CGHS')" class="px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-200 text-xs font-bold transition">+ CGHS (Central Govt)</button>
+                    <button onclick="openAddCardModal('STATE_GOVT')" class="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 text-purple-200 text-xs font-bold transition">+ State Govt Employee</button>
+                    <button onclick="openAddCardModal('PMJAY')" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold transition">+ Ayushman PM-JAY / ABHA</button>
+                    <button onclick="openAddCardModal('ECHS')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs font-bold transition">+ ECHS (Defence)</button>
+                    <button onclick="openAddCardModal('ESIC')" class="px-3.5 py-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/35 text-teal-200 text-xs font-bold transition">+ ESIC</button>
+                    <button onclick="openAddCardModal('PRIVATE')" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold transition">+ Private Health Insurance</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIGITAL E-CARDS GRID -->
+        <section id="cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="col-span-full glass-card rounded-2xl p-10 text-center text-xs text-slate-400">Loading your Health Insurance E-Cards...</div>
+        </section>
+
+        <!-- CASHLESS HOSPITAL ELIGIBILITY CHECKER -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 space-y-4 no-print">
+            <div>
+                <h2 class="font-display text-lg font-extrabold text-white"><i class="fa-solid fa-hospital-user text-emerald-400 mr-2"></i>Check Cashless Eligibility at Any Indian Hospital</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Select one of your saved E-Cards and any hospital from our 195+ All-India network to verify indicative cashless desk support.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <select id="chk-card" class="md:col-span-4 px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white"></select>
+                <select id="chk-hospital" class="md:col-span-6 px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white"></select>
+                <button onclick="runCashlessCheck()" class="md:col-span-2 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Check Now</button>
+            </div>
+            <div id="chk-result" class="hidden rounded-2xl bg-emerald-500/12 border border-emerald-400/40 p-4 text-xs sm:text-sm text-emerald-100"></div>
+        </section>
+    </main>
+
+    <!-- ADD E-CARD MODAL -->
+    <div id="card-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="glass-card rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 border border-indigo-400/35 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-extrabold text-lg text-white">Add Health Insurance E-Card</h3>
+                <button onclick="closeCardModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitCard(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Scheme / Type *</label>
+                        <select id="mc-scheme" onchange="applySchemeTemplate(this.value)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                            <option value="CGHS">CGHS (Central Govt)</option>
+                            <option value="STATE_GOVT">State Govt Employee</option>
+                            <option value="PMJAY">Ayushman Bharat PM-JAY</option>
+                            <option value="ECHS">ECHS (Defence)</option>
+                            <option value="ESIC">ESIC</option>
+                            <option value="PRIVATE">Private Health Insurance</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Category *</label>
+                        <select id="mc-cat" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                            <option>Government Job</option>
+                            <option>Government Scheme</option>
+                            <option>Private Insurance</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-slate-400 font-semibold block mb-1">Scheme / Policy Name *</label>
+                    <input type="text" id="mc-sname" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Card Holder Name *</label>
+                        <input type="text" id="mc-holder" required placeholder="Full Name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Policy / Card Number *</label>
+                        <input type="text" id="mc-policy" required placeholder="e.g., CGHS-123456" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Insurer / Govt Dept *</label>
+                        <input type="text" id="mc-dept" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">TPA / Wellness Centre</label>
+                        <input type="text" id="mc-tpa" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">ABHA / PM-JAY ID</label>
+                        <input type="text" id="mc-abha" placeholder="XX-XXXX-XXXX-XXXX" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Govt Employee / Service ID</label>
+                        <input type="text" id="mc-emp" placeholder="(For Govt Job cards)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Cover (₹)</label>
+                        <input type="number" id="mc-cover" value="500000" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Ward</label>
+                        <input type="text" id="mc-ward" value="Semi-Private" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Blood Group</label>
+                        <input type="text" id="mc-blood" placeholder="O+" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Valid From</label>
+                        <input type="date" id="mc-from" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Valid Till</label>
+                        <input type="date" id="mc-till" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Covered Members</label>
+                        <input type="text" id="mc-members" value="Self, Spouse" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-semibold block mb-1">Helpline Number</label>
+                        <input type="text" id="mc-help" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 pt-1 cursor-pointer text-slate-200">
+                    <input type="checkbox" id="mc-primary" class="w-4 h-4 accent-indigo-400">
+                    Set as my Primary Cashless Hospital E-Card
+                </label>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCardModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Save Digital E-Card</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-emerald-950 border border-emerald-400/50 text-emerald-100 text-xs font-bold shadow-2xl no-print"></div>
+
+    <script>
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+        const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+        let templates = {};
+        let currentFilter = 'all';
+
+        const CARD_GRADIENTS = {
+            CGHS: 'linear-gradient(135deg, #0f2b5b, #1d4ed8 60%, #0284c7)',
+            STATE_GOVT: 'linear-gradient(135deg, #3b1d6a, #6d28d9 60%, #0ea5e9)',
+            PMJAY: 'linear-gradient(135deg, #064e3b, #059669 60%, #0d9488)',
+            ECHS: 'linear-gradient(135deg, #7f1d1d, #be123c 60%, #1e293b)',
+            ESIC: 'linear-gradient(135deg, #134e4a, #0f766e 60%, #0369a1)',
+            PRIVATE: 'linear-gradient(135deg, #0f172a, #1e3a8a 55%, #0ea5e9)',
+        };
+
+        function showToast(msg, isErr = false) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs font-bold shadow-2xl no-print border ' +
+                (isErr ? 'bg-rose-950 border-rose-400/50 text-rose-100' : 'bg-emerald-950 border-emerald-400/50 text-emerald-100');
+            setTimeout(() => t.classList.add('hidden'), 4200);
+        }
+
+        function filterCategory(cat) {
+            currentFilter = cat;
+            document.getElementById('flt-all').className = 'px-3.5 py-2 rounded-xl text-xs font-bold ' + (cat === 'all' ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700');
+            document.getElementById('flt-gov').className = 'px-3.5 py-2 rounded-xl text-xs font-bold ' + (cat === 'Government Job' ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700');
+            document.getElementById('flt-pvt').className = 'px-3.5 py-2 rounded-xl text-xs font-bold ' + (cat === 'Private Insurance' ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700');
+            loadCards();
+        }
+
+        function applySchemeTemplate(code) {
+            const t = templates[code];
+            if (!t) return;
+            document.getElementById('mc-cat').value = t.category;
+            document.getElementById('mc-sname').value = t.scheme_name;
+            document.getElementById('mc-dept').value = t.insurer_or_dept;
+            document.getElementById('mc-tpa').value = t.tpa_name;
+            document.getElementById('mc-ward').value = t.ward_entitlement;
+            document.getElementById('mc-cover').value = t.coverage_amount;
+            document.getElementById('mc-help').value = t.helpline;
+        }
+
+        function openAddCardModal(schemeCode = 'CGHS') {
+            document.getElementById('mc-scheme').value = schemeCode;
+            applySchemeTemplate(schemeCode);
+            const today = new Date();
+            document.getElementById('mc-from').value = today.toISOString().split('T')[0];
+            const nextYr = new Date(today.setFullYear(today.getFullYear() + 1));
+            document.getElementById('mc-till').value = nextYr.toISOString().split('T')[0];
+            document.getElementById('card-modal').classList.remove('hidden');
+        }
+        function closeCardModal() { document.getElementById('card-modal').classList.add('hidden'); }
+
+        async function loadTemplates() {
+            try {
+                const res = await fetch(`${API_BASE}/api/insurance/templates`);
+                const data = await res.json();
+                templates = data.templates || {};
+            } catch {}
+        }
+
+        async function loadHospitalsForCheck() {
+            try {
+                const res = await fetch(`${API_BASE}/api/hospitals?limit=500`);
+                const data = await res.json();
+                const sel = document.getElementById('chk-hospital');
+                sel.innerHTML = (data.hospitals || []).map(h =>
+                    `<option value="${h.id}">${esc(h.name)} — ${esc(h.city)}, ${esc(h.state)} (${esc(h.hospital_type)})</option>`
+                ).join('');
+            } catch {}
+        }
+
+        async function loadCards() {
+            const grid = document.getElementById('cards-grid');
+            const qs = currentFilter !== 'all' ? `?category=${encodeURIComponent(currentFilter)}` : '';
+            try {
+                const res = await fetch(`${API_BASE}/api/insurance/cards${qs}`);
+                const data = await res.json();
+                const cards = data.cards || [];
+
+                const chkCard = document.getElementById('chk-card');
+                chkCard.innerHTML = cards.map(c => `<option value="${c.id}">${esc(c.holder_name)} — ${esc(c.scheme_code)} (${esc(c.policy_or_card_no)})</option>`).join('');
+
+                if (!cards.length) {
+                    grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-10 text-center space-y-3">
+                        <div class="text-slate-300 font-bold">No Health Insurance E-Cards saved for this filter.</div>
+                        <button onclick="openAddCardModal('CGHS')" class="px-5 py-2.5 rounded-xl bg-indigo-500 text-white text-xs font-extrabold">+ Add Your First E-Card</button>
+                    </div>`;
+                    return;
+                }
+
+                grid.innerHTML = cards.map(c => {
+                    const bg = CARD_GRADIENTS[c.scheme_code] || CARD_GRADIENTS.PRIVATE;
+                    return `
+                        <div class="space-y-3">
+                            <!-- VISUAL DIGITAL E-CARD -->
+                            <div class="ecard-visual p-6 text-white border border-white/15" style="background:${bg}">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-sky-200/90">${esc(c.category)} ${c.is_primary ? '&bull; ★ PRIMARY' : ''}</div>
+                                        <h3 class="font-display text-lg font-extrabold leading-tight mt-0.5">${esc(c.scheme_name)}</h3>
+                                        <div class="text-[11px] text-white/80 mt-0.5">${esc(c.insurer_or_dept)}</div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-emerald-400/25 border border-emerald-200/40 text-emerald-100 text-[10px] font-extrabold whitespace-nowrap">✓ CASHLESS</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-x-4 gap-y-3 mt-5 pt-4 border-t border-white/15 text-xs">
+                                    <div>
+                                        <div class="text-[9.5px] uppercase tracking-wider text-white/60">Card Holder</div>
+                                        <div class="font-bold text-sm">${esc(c.holder_name)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[9.5px] uppercase tracking-wider text-white/60">Policy / Card No.</div>
+                                        <div class="font-mono font-bold text-xs">${esc(c.policy_or_card_no)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[9.5px] uppercase tracking-wider text-white/60">${c.employee_id ? 'Govt Employee ID' : 'TPA / Desk'}</div>
+                                        <div class="font-semibold text-[11.5px] truncate">${esc(c.employee_id || c.tpa_name || 'Direct TPA')}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[9.5px] uppercase tracking-wider text-white/60">Sum Insured</div>
+                                        <div class="font-extrabold text-emerald-200 text-sm">${inr(c.coverage_amount)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[9.5px] uppercase tracking-wider text-white/60">ABHA / Ward</div>
+                                        <div class="text-[11px] font-medium truncate">${esc(c.abha_id || c.ward_entitlement || '—')}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[9.5px] uppercase tracking-wider text-white/60">Valid Till &bull; Blood</div>
+                                        <div class="text-[11px] font-semibold">${esc(c.valid_till || '—')} &bull; <span class="text-rose-200">${esc(c.blood_group || 'N/A')}</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2 text-[10.5px] text-white/80">
+                                    <span><i class="fa-solid fa-phone-volume mr-1"></i>24×7 Desk: <strong>${esc(c.helpline || '1800-111-565')}</strong></span>
+                                    <span class="font-mono">${esc(c.card_code)}</span>
+                                </div>
+                            </div>
+
+                            <!-- CARD ACTIONS -->
+                            <div class="flex flex-wrap items-center gap-2 no-print">
+                                <a href="${API_BASE}/api/insurance/card/${c.id}/pdf" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+                                    <i class="fa-solid fa-file-pdf mr-1"></i> Download E-Card PDF
+                                </a>
+                                <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
+                                    <i class="fa-solid fa-print mr-1"></i> Print
+                                </button>
+                                ${!c.is_primary ? `<button onclick="setPrimary(${c.id})" class="px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-xs font-bold">Set Primary</button>` : ''}
+                                <button onclick="deleteCard(${c.id})" class="ml-auto px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-bold" title="Delete E-Card"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch {
+                grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-xs text-rose-400">Backend offline. Run Start_ASTHA.bat and refresh.</div>`;
+            }
+        }
+
+        async function submitCard(e) {
+            e.preventDefault();
+            const res = await fetch(`${API_BASE}/api/insurance/cards`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    scheme_code: document.getElementById('mc-scheme').value,
+                    category: document.getElementById('mc-cat').value,
+                    scheme_name: document.getElementById('mc-sname').value.trim(),
+                    holder_name: document.getElementById('mc-holder').value.trim(),
+                    policy_or_card_no: document.getElementById('mc-policy').value.trim(),
+                    insurer_or_dept: document.getElementById('mc-dept').value.trim(),
+                    tpa_name: document.getElementById('mc-tpa').value.trim(),
+                    abha_id: document.getElementById('mc-abha').value.trim(),
+                    employee_id: document.getElementById('mc-emp').value.trim(),
+                    coverage_amount: parseFloat(document.getElementById('mc-cover').value) || 500000,
+                    ward_entitlement: document.getElementById('mc-ward').value.trim(),
+                    blood_group: document.getElementById('mc-blood').value.trim(),
+                    valid_from: document.getElementById('mc-from').value,
+                    valid_till: document.getElementById('mc-till').value,
+                    family_members: document.getElementById('mc-members').value.trim(),
+                    helpline: document.getElementById('mc-help').value.trim(),
+                    is_primary: document.getElementById('mc-primary').checked,
+                    patient_credential: localStorage.getItem('apex_patient_cred') || 'guest_patient',
+                }),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                closeCardModal();
+                showToast(data.message);
+                loadCards();
+            } else {
+                showToast(data.message || 'Could not save card.', true);
+            }
+        }
+
+        async function setPrimary(id) {
+            await fetch(`${API_BASE}/api/insurance/card/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ set_primary: true }),
+            });
+            showToast('Marked as Primary Hospital E-Card!');
+            loadCards();
+        }
+
+        async function deleteCard(id) {
+            if (!confirm('Delete this Health Insurance E-Card?')) return;
+            await fetch(`${API_BASE}/api/insurance/card/${id}`, { method: 'DELETE' });
+            showToast('E-Card removed.');
+            loadCards();
+        }
+
+        async function runCashlessCheck() {
+            const cid = document.getElementById('chk-card').value;
+            const hid = document.getElementById('chk-hospital').value;
+            if (!cid || !hid) return;
+            const res = await fetch(`${API_BASE}/api/insurance/cashless-check?card_id=${cid}&hospital_id=${hid}`);
+            const d = await res.json();
+            const box = document.getElementById('chk-result');
+            box.classList.remove('hidden');
+            box.innerHTML = `<strong>✓ ${esc(d.label)}</strong> at <strong>${esc(d.hospital_name)} (${esc(d.hospital_city)}, ${esc(d.hospital_state)})</strong> — ${esc(d.reason)}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await Promise.all([loadTemplates(), loadCards(), loadHospitalsForCheck()]);
+        });
+    </script>
+    <script src="../static/js/apex_nav.js" defer></script>
+    <script src="../static/js/ai_chatbox.js" defer></script>
+</body>
+</html>

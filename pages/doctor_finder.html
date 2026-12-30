@@ -73,13 +73,18 @@
             </div>
 
             <form onsubmit="event.preventDefault(); searchDoctors();" class="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div class="md:col-span-5 relative">
+                <div class="md:col-span-3 relative">
                     <i class="fa-solid fa-notes-medical text-sky-400 absolute left-3.5 top-3.5 text-sm"></i>
-                    <input type="text" id="disease-input" placeholder="Type disease or symptom (e.g., Heart Attack, Dengue, Diabetes, Fracture...)" class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400">
+                    <input type="text" id="disease-input" placeholder="Disease (Heart Attack, Dengue, Diabetes...)" class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="md:col-span-2">
+                    <select id="state-filter" onchange="onFinderStateChange()" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400">
+                        <option value="all">All India</option>
+                    </select>
                 </div>
                 <div class="md:col-span-2">
                     <select id="city-filter" onchange="searchDoctors()" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400">
-                        <option value="all">All 20 UP Cities</option>
+                        <option value="all">All Cities</option>
                     </select>
                 </div>
                 <div class="md:col-span-2">
@@ -173,19 +178,20 @@
             ).join('');
 
             try {
-                const [cRes, sRes] = await Promise.all([
+                const [stRes, cRes, sRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/hospitals/states`),
                     fetch(`${API_BASE}/api/hospitals/cities`),
                     fetch(`${API_BASE}/api/network/summary`),
                 ]);
+                const stData = await stRes.json();
                 const cData = await cRes.json();
                 const sData = await sRes.json();
+                const stSel = document.getElementById('state-filter');
+                stSel.innerHTML = `<option value="all">All India (${(stData.states || []).length} States)</option>` +
+                    (stData.states || []).map(st => `<option value="${esc(st.state)}">${esc(st.state)} (${st.hospital_count})</option>`).join('');
                 const citySel = document.getElementById('city-filter');
-                (cData.cities || []).forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.city;
-                    opt.textContent = `${c.city} (${c.hospital_count})`;
-                    citySel.appendChild(opt);
-                });
+                citySel.innerHTML = `<option value="all">All ${(cData.cities || []).length} Cities</option>` +
+                    (cData.cities || []).map(c => `<option value="${esc(c.city)}">${esc(c.city)} (${c.hospital_count})</option>`).join('');
                 const specSel = document.getElementById('specialty-filter');
                 (sData.specialties || []).forEach(sp => {
                     const opt = document.createElement('option');
@@ -205,29 +211,42 @@
             searchDoctors();
         }
 
+        async function onFinderStateChange() {
+            const st = document.getElementById('state-filter').value;
+            const qs = st && st !== 'all' ? `?state=${encodeURIComponent(st)}` : '';
+            const r = await fetch(`${API_BASE}/api/hospitals/cities${qs}`);
+            const d = await r.json();
+            document.getElementById('city-filter').innerHTML = `<option value="all">All ${(d.cities || []).length} Cities</option>` +
+                (d.cities || []).map(c => `<option value="${esc(c.city)}">${esc(c.city)} (${c.hospital_count})</option>`).join('');
+            searchDoctors();
+        }
+
         function clearFilters() {
             document.getElementById('disease-input').value = '';
+            document.getElementById('state-filter').value = 'all';
             document.getElementById('city-filter').value = 'all';
             document.getElementById('specialty-filter').value = 'all';
             document.getElementById('avail-filter').value = 'all';
             filterHospitalId = '';
-            searchDoctors();
+            onFinderStateChange();
         }
 
         async function searchDoctors() {
             const disease = document.getElementById('disease-input').value.trim();
+            const state = document.getElementById('state-filter').value;
             const city = document.getElementById('city-filter').value;
             const specialty = document.getElementById('specialty-filter').value;
             const availability = document.getElementById('avail-filter').value;
             const params = new URLSearchParams();
             if (disease) params.set('disease', disease);
+            if (state && state !== 'all') params.set('state', state);
             if (city && city !== 'all') params.set('city', city);
             if (specialty && specialty !== 'all') params.set('specialty', specialty);
             if (availability && availability !== 'all') params.set('availability', availability);
             if (filterHospitalId) params.set('hospital_id', filterHospitalId);
 
             const grid = document.getElementById('doctors-grid');
-            grid.innerHTML = '<div class="col-span-full glass-card rounded-2xl p-8 text-center text-xs text-slate-400">Searching across 120+ UP hospitals...</div>';
+            grid.innerHTML = '<div class="col-span-full glass-card rounded-2xl p-8 text-center text-xs text-slate-400">Searching across All-India hospitals...</div>';
             try {
                 const res = await fetch(`${API_BASE}/api/doctors/find?${params.toString()}`);
                 const data = await res.json();
@@ -272,7 +291,7 @@
 
                                 <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800 space-y-1">
                                     <div class="text-xs font-bold text-white"><i class="fa-solid fa-hospital text-emerald-400 mr-1.5"></i>${esc(d.hospital_name)}</div>
-                                    <div class="text-[11px] text-slate-300"><i class="fa-solid fa-location-dot text-rose-400 mr-1.5"></i>${esc(d.address)} — <strong class="text-white">${esc(d.city)}, UP</strong></div>
+                                    <div class="text-[11px] text-slate-300"><i class="fa-solid fa-location-dot text-rose-400 mr-1.5"></i>${esc(d.address)} — <strong class="text-white">${esc(d.city)}, ${esc(d.state || 'India')}</strong></div>
                                     <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-slate-400 pt-0.5">
                                         <span class="${typeCls} font-bold">${esc(d.hospital_type)}</span>
                                         <span>🛏 ${esc(d.available_beds)} beds free</span>
@@ -355,6 +374,10 @@
             await loadMeta();
             const params = new URLSearchParams(window.location.search);
             if (params.get('disease')) document.getElementById('disease-input').value = params.get('disease');
+            if (params.get('state')) {
+                document.getElementById('state-filter').value = params.get('state');
+                await onFinderStateChange();
+            }
             if (params.get('city')) document.getElementById('city-filter').value = params.get('city');
             if (params.get('hospital_id')) filterHospitalId = params.get('hospital_id');
             searchDoctors();

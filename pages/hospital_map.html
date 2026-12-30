@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UP 100+ Hospital Network Map | APEX Innovation</title>
+    <title>All-India Hospital Network Map | ASTHA (195+ Hospitals)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -35,8 +35,8 @@
                     <i class="fa-solid fa-map-location-dot text-lg"></i>
                 </div>
                 <div>
-                    <span class="text-[10px] font-bold tracking-widest text-emerald-400 uppercase block leading-tight">Uttar Pradesh Network</span>
-                    <span class="font-display text-base font-extrabold text-white">100+ Hospitals Interactive Map</span>
+                    <span class="text-[10px] font-bold tracking-widest text-emerald-400 uppercase block leading-tight">All-India Network &bull; 23 States/UTs</span>
+                    <span class="font-display text-base font-extrabold text-white">Pan-India Hospitals Interactive Map</span>
                 </div>
             </a>
             <div class="flex items-center gap-2 text-xs font-bold">
@@ -57,8 +57,11 @@
                 <i class="fa-solid fa-search text-slate-400 absolute left-3 top-3 text-xs"></i>
                 <input type="text" id="map-search" oninput="applyFilters()" placeholder="Search hospital name, city, or specialty..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400">
             </div>
+            <select id="map-state" onchange="onStateChange()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                <option value="all">All India (States/UTs)</option>
+            </select>
             <select id="map-city" onchange="applyFilters(true)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                <option value="all">All 20 UP Cities</option>
+                <option value="all">All Cities</option>
             </select>
             <select id="map-type" onchange="applyFilters()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
                 <option value="all">All Hospital Types</option>
@@ -82,8 +85,8 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-4 glass-card rounded-2xl p-3 flex flex-col max-h-[calc(100vh-210px)] min-h-[420px]">
                 <div class="px-2 pb-2 border-b border-slate-800 flex items-center justify-between text-xs">
-                    <span class="font-bold text-white">UP Hospital Directory</span>
-                    <button onclick="resetMapView()" class="text-sky-400 hover:underline font-semibold">Reset UP View</button>
+                    <span class="font-bold text-white">All-India Hospital Directory</span>
+                    <button onclick="resetMapView()" class="text-sky-400 hover:underline font-semibold">Reset India View</button>
                 </div>
                 <div id="hospital-list" class="overflow-y-auto flex-1 space-y-2 pt-2 pr-1"></div>
             </div>
@@ -97,20 +100,21 @@
     <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-emerald-400/35 space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="font-display font-extrabold text-lg text-white">Onboard New UP Hospital</h3>
+                <h3 class="font-display font-extrabold text-lg text-white">Onboard New India Hospital</h3>
                 <button onclick="closeAddModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="submitNewHospital(event)" class="space-y-3 text-xs">
                 <input type="text" id="nh-name" required placeholder="Hospital Name" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
                 <div class="grid grid-cols-2 gap-2">
-                    <input type="text" id="nh-city" required placeholder="City (e.g., Lucknow)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
-                    <select id="nh-type" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
-                        <option>Private</option>
-                        <option>Government</option>
-                        <option>Medical College</option>
-                        <option>Trauma Center</option>
-                    </select>
+                    <input type="text" id="nh-state" value="Uttar Pradesh" required placeholder="State (e.g., Maharashtra)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    <input type="text" id="nh-city" required placeholder="City (e.g., Prayagraj)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
                 </div>
+                <select id="nh-type" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
+                    <option>Private</option>
+                    <option>Government</option>
+                    <option>Medical College</option>
+                    <option>Trauma Center</option>
+                </select>
                 <input type="text" id="nh-addr" required placeholder="Full Street Address" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
                 <div class="grid grid-cols-2 gap-2">
                     <input type="number" step="0.0001" id="nh-lat" value="26.8500" placeholder="Latitude" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white">
@@ -145,10 +149,10 @@
         let markerById = {};
 
         function initMap() {
-            map = L.map('up-map').setView([26.8467, 80.9462], 7);
+            map = L.map('up-map').setView([22.5937, 78.9629], 5);
             // CartoDB Dark Matter tiles match ASTHA's dark theme and work cleanly on both localhost and file://
             L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; OpenStreetMap contributors &copy; CARTO &bull; APEX UP Network',
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO &bull; ASTHA All-India Network',
                 subdomains: 'abcd',
                 maxZoom: 19,
             }).addTo(map);
@@ -157,7 +161,7 @@
         }
 
         function resetMapView() {
-            if (map) map.setView([26.8467, 80.9462], 7);
+            if (map) map.setView([22.5937, 78.9629], 5);
         }
 
         function createPin(type) {
@@ -170,22 +174,42 @@
             });
         }
 
+        function populateCitiesForState(selectedState) {
+            const list = selectedState && selectedState !== 'all'
+                ? allHospitals.filter(h => h.state === selectedState)
+                : allHospitals;
+            const cities = [...new Set(list.map(h => h.city))].sort();
+            const citySel = document.getElementById('map-city');
+            citySel.innerHTML = `<option value="all">All ${cities.length} Cities</option>` +
+                cities.map(c => `<option value="${esc(c)}">${esc(c)} (${list.filter(h => h.city === c).length})</option>`).join('');
+        }
+
+        function onStateChange() {
+            populateCitiesForState(document.getElementById('map-state').value);
+            applyFilters(true);
+        }
+
         async function loadHospitals() {
-            const res = await fetch(`${API_BASE}/api/hospitals?limit=1000`);
+            const res = await fetch(`${API_BASE}/api/hospitals?limit=2000`);
             const data = await res.json();
             allHospitals = data.hospitals || [];
 
-            // Populate city dropdown
-            const cities = [...new Set(allHospitals.map(h => h.city))].sort();
-            const sel = document.getElementById('map-city');
-            sel.innerHTML = '<option value="all">All ' + cities.length + ' UP Cities</option>' +
-                cities.map(c => `<option value="${esc(c)}">${esc(c)} (${allHospitals.filter(h => h.city === c).length})</option>`).join('');
+            const states = [...new Set(allHospitals.map(h => h.state || 'Uttar Pradesh'))].sort();
+            const stSel = document.getElementById('map-state');
+            stSel.innerHTML = `<option value="all">All India (${states.length} States/UTs)</option>` +
+                states.map(s => `<option value="${esc(s)}">${esc(s)} (${allHospitals.filter(h => h.state === s).length})</option>`).join('');
 
             const params = new URLSearchParams(window.location.search);
-            if (params.get('city') && cities.includes(params.get('city'))) {
-                sel.value = params.get('city');
+            if (params.get('state') && states.includes(params.get('state'))) {
+                stSel.value = params.get('state');
             }
-            applyFilters(Boolean(params.get('city')));
+            populateCitiesForState(stSel.value);
+
+            const citySel = document.getElementById('map-city');
+            if (params.get('city')) {
+                citySel.value = params.get('city');
+            }
+            applyFilters(Boolean(params.get('city') || params.get('state')));
 
             if (params.get('hospital_id')) {
                 const hid = Number(params.get('hospital_id'));
@@ -195,14 +219,16 @@
 
         function applyFilters(zoomToSelection = false) {
             const q = document.getElementById('map-search').value.trim().toLowerCase();
+            const state = document.getElementById('map-state').value;
             const city = document.getElementById('map-city').value;
             const htype = document.getElementById('map-type').value;
 
             const filtered = allHospitals.filter(h => {
+                if (state !== 'all' && h.state !== state) return false;
                 if (city !== 'all' && h.city !== city) return false;
                 if (htype !== 'all' && h.hospital_type !== htype) return false;
                 if (q) {
-                    const hay = `${h.name} ${h.city} ${h.address} ${(h.specialties || []).join(' ')}`.toLowerCase();
+                    const hay = `${h.name} ${h.city} ${h.state} ${h.address} ${(h.specialties || []).join(' ')}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
@@ -297,6 +323,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         name: document.getElementById('nh-name').value.trim(),
+                        state: document.getElementById('nh-state').value.trim() || 'Uttar Pradesh',
                         city: niceCity,
                         hospital_type: document.getElementById('nh-type').value,
                         address: document.getElementById('nh-addr').value.trim(),

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ambulance &amp; Private Emergency Vehicles | APEX (UP Network)</title>
+    <title>All-India Ambulance &amp; Private Emergency Vehicles | ASTHA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -30,7 +30,7 @@
 
     <!-- EMERGENCY HELPLINE STRIP -->
     <div class="bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-bold py-2 px-4 flex flex-wrap items-center justify-center gap-4">
-        <span><i class="fa-solid fa-phone-volume mr-1.5 animate-pulse"></i>UP Govt Ambulance: <strong>108</strong> (Emergency) &bull; <strong>102</strong> (Maternity)</span>
+        <span><i class="fa-solid fa-phone-volume mr-1.5 animate-pulse"></i>All-India Govt Ambulance: <strong>108</strong> (Emergency) &bull; <strong>102</strong> (Maternity)</span>
         <span>&bull; Police / Integrated: <strong>112</strong></span>
     </div>
 
@@ -59,8 +59,8 @@
         <section class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Ambulance Availability Across Uttar Pradesh</h1>
-                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Check live Govt 108 &amp; hospital ambulances. If <strong>no ambulance is available</strong> in your city, verified <strong>Private Emergency Vehicles</strong> appear automatically as backup transport.</p>
+                    <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Ambulance Availability Across All India</h1>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Check live Govt 108 &amp; hospital ambulances across <strong>23 Indian States/UTs &amp; 45+ cities</strong>. If <strong>no ambulance is available</strong>, verified <strong>Private Emergency Vehicles</strong> appear automatically as backup transport.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="simulateBusy(true)" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition" title="Test the automatic Private Vehicle Fallback">
@@ -73,8 +73,11 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <select id="city-filter" onchange="loadAll()" class="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-400">
-                    <option value="all">All 20 UP Cities</option>
+                <select id="state-filter" onchange="onAmbStateChange()" class="px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-400">
+                    <option value="all">All India (States/UTs)</option>
+                </select>
+                <select id="city-filter" onchange="loadAll()" class="px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-400">
+                    <option value="all">All Cities</option>
                 </select>
                 <select id="type-filter" onchange="loadAll()" class="px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-400">
                     <option value="all">All Ambulance Types</option>
@@ -209,24 +212,35 @@
             if (tab === 'history') loadDispatches();
         }
 
-        async function loadCities() {
+        async function loadStatesAndCities(selectedState = 'all') {
             try {
-                const res = await fetch(`${API_BASE}/api/hospitals/cities`);
+                if (selectedState === 'all' && document.getElementById('state-filter').options.length <= 1) {
+                    const sr = await fetch(`${API_BASE}/api/hospitals/states`);
+                    const sd = await sr.json();
+                    const sSel = document.getElementById('state-filter');
+                    sSel.innerHTML = `<option value="all">All India (${(sd.states || []).length} States/UTs)</option>` +
+                        (sd.states || []).map(s => `<option value="${esc(s.state)}">${esc(s.state)} (${s.available_ambulances} Amb)</option>`).join('');
+                }
+                const qs = selectedState && selectedState !== 'all' ? `?state=${encodeURIComponent(selectedState)}` : '';
+                const res = await fetch(`${API_BASE}/api/hospitals/cities${qs}`);
                 const data = await res.json();
                 const sel = document.getElementById('city-filter');
-                (data.cities || []).forEach(c => {
-                    const o = document.createElement('option');
-                    o.value = c.city;
-                    o.textContent = `${c.city} — ${c.available_ambulances} Amb / ${c.available_private_vehicles} Pvt`;
-                    sel.appendChild(o);
-                });
+                sel.innerHTML = `<option value="all">All ${(data.cities || []).length} Cities</option>` +
+                    (data.cities || []).map(c => `<option value="${esc(c.city)}">${esc(c.city)} — ${c.available_ambulances} Amb / ${c.available_private_vehicles} Pvt</option>`).join('');
             } catch {}
         }
 
+        async function onAmbStateChange() {
+            await loadStatesAndCities(document.getElementById('state-filter').value);
+            loadAll();
+        }
+
         async function loadAmbulances() {
+            const state = document.getElementById('state-filter').value;
             const city = document.getElementById('city-filter').value;
             const atype = document.getElementById('type-filter').value;
             const params = new URLSearchParams();
+            if (state !== 'all') params.set('state', state);
             if (city !== 'all') params.set('city', city);
             if (atype !== 'all') params.set('type', atype);
 
@@ -266,7 +280,7 @@
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge}">${esc(a.status)}</span>
                                 </div>
                                 <div class="text-xs text-slate-300"><i class="fa-solid fa-hospital text-emerald-400 mr-1.5"></i>${esc(a.hospital_name)}</div>
-                                <div class="text-[11px] text-slate-400"><i class="fa-solid fa-location-dot text-rose-400 mr-1.5"></i>${esc(a.city)}, UP &bull; ETA: <strong class="text-white">${esc(a.eta_minutes)} mins</strong></div>
+                                <div class="text-[11px] text-slate-400"><i class="fa-solid fa-location-dot text-rose-400 mr-1.5"></i>${esc(a.city)}, ${esc(a.state || 'India')} &bull; ETA: <strong class="text-white">${esc(a.eta_minutes)} mins</strong></div>
                                 <div class="flex items-center justify-between text-[11px] text-slate-300 pt-1">
                                     <span><i class="fa-solid fa-user text-sky-400 mr-1"></i>${esc(a.driver_name)}</span>
                                     <span class="font-bold ${a.is_govt_108 ? 'text-emerald-300' : 'text-amber-300'}">${esc(a.cost_label)}</span>
@@ -285,15 +299,17 @@
                 grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-3">
                     <div class="text-sm font-bold text-rose-400">Backend offline at 127.0.0.1:5000</div>
                     <div class="text-xs text-slate-300">Double-click <strong>Start_ASTHA.bat</strong> on your Desktop (or <strong>start.bat</strong> inside ASTHA), then click Retry.</div>
-                    <button onclick="loadCities().then(loadAll)" class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold">Retry Connection</button>
+                    <button onclick="loadStatesAndCities().then(loadAll)" class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold">Retry Connection</button>
                 </div>`;
             }
         }
 
         async function loadPrivateVehicles() {
+            const state = document.getElementById('state-filter').value;
             const city = document.getElementById('city-filter').value;
             const o2 = document.getElementById('oxygen-only').checked;
             const params = new URLSearchParams();
+            if (state !== 'all') params.set('state', state);
             if (city !== 'all') params.set('city', city);
             if (o2) params.set('oxygen_only', 'true');
             const grid = document.getElementById('private-grid');
@@ -414,8 +430,9 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
-            await loadCities();
             const params = new URLSearchParams(window.location.search);
+            await loadStatesAndCities(params.get('state') || 'all');
+            if (params.get('state')) document.getElementById('state-filter').value = params.get('state');
             if (params.get('city')) document.getElementById('city-filter').value = params.get('city');
             loadAll();
         });

@@ -254,6 +254,36 @@ def generate_chat_reply(user_text, page_context='', report_context=None, history
         }
 
     # 6. Intent routing across all Integrated Modules (SIH 2026)
+    if any(k in text for k in ('insurance', 'e-card', 'ecard', 'cghs', 'ayushman', 'pmjay', 'pm-jay', 'abha', 'echs', 'esic', 'cashless', 'tpa', 'health card', 'bima')):
+        return {
+            'reply': (
+                "आपका **स्वास्थ्य बीमा कार्ड / डिजिटल E-Card पोर्टल** खोल रहे हैं — सरकारी नौकरी (CGHS, ECHS, ESIC, राज्य कर्मचारी, Ayushman PM-JAY) और प्राइवेट हेल्थ इंश्योरेंस दोनों समर्थित हैं।"
+                if is_hi else
+                "Opening the **Health Insurance Card (Digital E-Card) Portal**. Manage **Government Job** cards (`CGHS`, `ECHS`, `ESIC`, `State Govt`, `Ayushman PM-JAY`) and **Private Insurance** E-Cards, download printable PDFs, and check cashless eligibility at 195+ Indian hospitals."
+            ),
+            'layer': {
+                'layer': 'Health Insurance E-Card Portal',
+                'link': '/pages/insurance_cards.html',
+                'action': 'बीमा E-Card खोलें' if is_hi else 'Open Health E-Cards',
+            },
+            'source': 'router',
+        }
+
+    if any(k in text for k in ('expense', 'bill', 'billing', 'cost', 'spending', 'invoice', 'payment history', 'total cost', 'kharcha')):
+        return {
+            'reply': (
+                "आपका **रोगी कुल खर्च और बिलिंग पोर्टल** खोल रहे हैं — डॉक्टर परामर्श, दवाइयाँ, लैब टेस्ट, एम्बुलेंस और अस्पताल बिल सब एक जगह।"
+                if is_hi else
+                "Opening the **Patient Total Expenses & Billing Portal**. It automatically combines Doctor Consultations, Pharmacy Orders, Lab Tests, Ambulance/Transport, and Hospital Bills with a downloadable PDF statement."
+            ),
+            'layer': {
+                'layer': 'Patient Total Expenses Portal',
+                'link': '/pages/patient_expenses.html',
+                'action': 'कुल खर्च देखें' if is_hi else 'Open Patient Expenses',
+            },
+            'source': 'router',
+        }
+
     if any(k in text for k in ('ambulance', '108', '102', 'private vehicle', 'ride', 'transport', 'emergency vehicle')):
         return {
             'reply': (
